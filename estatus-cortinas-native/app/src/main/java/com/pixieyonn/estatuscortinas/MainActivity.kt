@@ -341,15 +341,18 @@ fun EstatusApp() {
                 Text("Center / Porteo", fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 Text("Toca una cortina para cambiar su estatus, agregar una nota o marcar un problema.", fontSize = 14.sp, color = MaterialTheme.colorScheme.secondary)
                 Spacer(modifier = Modifier.height(8.dp))
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(150.dp),
-                    modifier = Modifier.heightIn(max = 600.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    userScrollEnabled = false
-                ) {
-                    items(CortinasData.CENTER) { n ->
-                        CortinaCard(n = n, state = state, onClick = { selected = n })
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    CortinasData.CENTER.chunked(2).forEach { rowItems ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                            rowItems.forEach { n ->
+                                Box(modifier = Modifier.weight(1f)) {
+                                    CortinaCard(n = n, state = state, onClick = { selected = n })
+                                }
+                            }
+                            if (rowItems.size == 1) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
                     }
                 }
             }
@@ -358,15 +361,18 @@ fun EstatusApp() {
             Column {
                 Text("Sams", fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 Spacer(modifier = Modifier.height(8.dp))
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(150.dp),
-                    modifier = Modifier.heightIn(max = 300.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    userScrollEnabled = false
-                ) {
-                    items(CortinasData.SAMS) { n ->
-                        CortinaCard(n = n, state = state, onClick = { selected = n })
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    CortinasData.SAMS.chunked(2).forEach { rowItems ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                            rowItems.forEach { n ->
+                                Box(modifier = Modifier.weight(1f)) {
+                                    CortinaCard(n = n, state = state, onClick = { selected = n })
+                                }
+                            }
+                            if (rowItems.size == 1) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
                     }
                 }
             }
