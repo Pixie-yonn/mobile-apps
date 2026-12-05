@@ -232,7 +232,6 @@
         opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; z-index: 60; max-width: 92vw; text-align: center;
       }
       .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-      .codigo-txt { color: var(--muted); font-size: 14.5px; margin: 0 0 12px; }
       @media (prefers-reduced-motion: reduce) { .card:active { transform: none; } .toast, .switch::after { transition: none; } }
     </style></head>
 
@@ -332,19 +331,14 @@ Sams:</pre>
         <p class="vacio-msg" id="histEmpty" style="display: block;">Todavía no hay cambios registrados.</p>
       </section>
 
-      <!-- Acciones y código -->
+      <!-- Acciones -->
       <section class="panel" aria-labelledby="h-acciones">
         <h2 id="h-acciones">Acciones</h2>
         <div class="btn-row" style="margin-bottom:18px;">
           <button class="btn" id="btnCsv" type="button">Descargar en Excel (CSV)</button>
           <button class="btn danger" id="btnClear" type="button">Limpiar todo</button>
         </div>
-        <h2 style="font-size:22px;">Código para replicar</h2>
-        <p class="codigo-txt">Esta app es un solo archivo HTML: descárgalo, guárdalo como <strong>estatus-de-cortinas.html</strong> y ábrelo en cualquier navegador o teléfono. No necesita servidor ni internet; los datos se guardan en el navegador (localStorage) de cada dispositivo.</p>
-        <div class="btn-row">
-          <button class="btn primary" id="btnCode" type="button">Descargar código HTML</button>
-          <button class="btn ghost" id="btnCopyCode" type="button">Copiar código</button>
-        </div>
+
       </section>
     </div>
 
@@ -849,18 +843,6 @@ Sams:</pre>
         save();
         renderAll();
         showToast("Tablero limpio");
-      });
-
-      /* ================= Código para replicar ================= */
-      function pageCode() {
-        return "<!doctype html>\n" + document.documentElement.outerHTML;
-      }
-      $("btnCode").addEventListener("click", function () {
-        downloadBlob(pageCode(), "estatus-de-cortinas.html", "text/html;charset=utf-8");
-        showToast("Código descargado: estatus-de-cortinas.html");
-      });
-      $("btnCopyCode").addEventListener("click", function () {
-        copyText(pageCode(), "Código copiado");
       });
 
       /* ================= Arranque y reloj ================= */

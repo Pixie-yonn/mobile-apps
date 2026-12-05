@@ -9,7 +9,7 @@ Aplicación para celular para llevar el estatus de cortinas por turno.
 - Turno actual con reloj y recordatorio cada 2 horas
 - Reporte para copiar o compartir por WhatsApp
 - Estadísticas de hoy y de la semana, historial de cambios
-- Exportar a CSV y descargar el código HTML
+- Exportar a CSV
 
 ## Cómo usarla en el celular
 Esta versión es una PWA (Progressive Web App). Puedes instalarla desde el navegador:
