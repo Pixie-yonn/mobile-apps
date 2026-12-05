@@ -1,0 +1,15 @@
+{
+  "name": "estatus-cortinas",
+  "version": "1.0.0",
+  "description": "Aplicaci\u00f3n para celular - Estatus de Cortinas",
+  "scripts": {
+    "serve": "npx serve .",
+    "cap:sync": "npx cap sync",
+    "cap:android": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.0.0",
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/cli": "^6.0.0"
+  }
+}

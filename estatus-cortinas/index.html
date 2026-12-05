@@ -1,0 +1,876 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#d97706">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.svg"><link rel="icon" href="data:,"><title>Estatus de Cortinas - Código</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin=""><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&amp;family=Barlow:wght@400;500;600;700&amp;display=swap" rel="stylesheet"><style>
+      :root {
+        --bg: #eceee9;
+        --surface: #ffffff;
+        --surface-2: #f4f5f1;
+        --ink: #1b1e1a;
+        --muted: #5d645c;
+        --line: #d5d9d0;
+        --accent: #d97706;
+        --accent-ink: #92400e;
+        --accent-soft: #fef3c7;
+        --danger: #dc2626;
+        --danger-soft: #fef2f2;
+        --danger-line: #f3b4b4;
+        --ok: #047857;
+        --shadow: 0 10px 30px rgba(20, 24, 18, .14);
+        --st-retiro-bg: #dbeafe; --st-retiro-ink: #1d4ed8;
+        --st-llena-bg: #fef3c7;  --st-llena-ink: #92400e;
+        --st-vacio-bg: #d1fae5;  --st-vacio-ink: #065f46;
+        --st-corte-bg: #fce7f3;  --st-corte-ink: #9d174d;
+        --st-resguardo-bg: #e2e8f0; --st-resguardo-ink: #334155;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #101311;
+          --surface: #1a1e1a;
+          --surface-2: #22271f;
+          --ink: #edf0e9;
+          --muted: #9aa294;
+          --line: #333a31;
+          --accent: #f59e0b;
+          --accent-ink: #fbbf24;
+          --accent-soft: #3a2c07;
+          --danger: #f87171;
+          --danger-soft: #33181a;
+          --danger-line: #7f2d33;
+          --ok: #34d399;
+          --shadow: 0 10px 30px rgba(0,0,0,.5);
+          --st-retiro-bg: #17283f; --st-retiro-ink: #93c5fd;
+          --st-llena-bg: #38300f;  --st-llena-ink: #fcd34d;
+          --st-vacio-bg: #0f2f26;  --st-vacio-ink: #6ee7b7;
+          --st-corte-bg: #38182a;  --st-corte-ink: #f9a8d4;
+          --st-resguardo-bg: #26313d; --st-resguardo-ink: #cbd5e1;
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+        font-size: 16px;
+        line-height: 1.45;
+      }
+      button, input, select, textarea { font: inherit; color: inherit; }
+      button { cursor: pointer; }
+      button, [role="button"], input:not([type="checkbox"]) { min-height: 44px; }
+      .wrap { max-width: 1060px; margin: 0 auto; padding: 14px 14px 48px; }
+
+      /* ---------- Turno ---------- */
+      .turno {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        overflow: hidden;
+        margin-bottom: 14px;
+      }
+      .turno .stripe {
+        height: 7px;
+        background: repeating-linear-gradient(45deg, #f5b301 0 14px, #191c19 14px 28px);
+      }
+      .turno-body { padding: 14px 16px 16px; display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: flex-start; }
+      .turno-main { min-width: 220px; flex: 1 1 240px; }
+      .turno-label { font-size: 12.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+      .turno-name { font-family: "Barlow Condensed", sans-serif; font-size: 40px; font-weight: 700; line-height: 1.05; margin: 2px 0 0; }
+      .turno-name .alias { color: var(--accent-ink); }
+      .turno-range { color: var(--muted); font-weight: 600; margin-top: 2px; }
+      .turno-side { flex: 1 1 220px; display: grid; gap: 8px; align-content: start; }
+      .turno-row { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px dashed var(--line); padding-bottom: 7px; font-size: 15px; }
+      .turno-row:last-child { border-bottom: 0; padding-bottom: 0; }
+      .turno-row .k { color: var(--muted); }
+      .turno-row .v { font-weight: 700; text-align: right; }
+      .clock { font-variant-numeric: tabular-nums; }
+      .switch-row { display: flex; align-items: center; gap: 10px; }
+      .switch {
+        width: 52px; height: 30px; min-height: 30px; border-radius: 999px; border: 1px solid var(--line);
+        background: var(--surface-2); position: relative; padding: 0; flex: 0 0 auto;
+      }
+      .switch::after {
+        content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%;
+        background: var(--muted); transition: left .18s ease, background .18s ease;
+      }
+      .switch[aria-checked="true"] { background: var(--accent-soft); border-color: var(--accent); }
+      .switch[aria-checked="true"]::after { left: 25px; background: var(--accent); }
+      .switch-txt { font-size: 14.5px; font-weight: 600; }
+      .switch-txt small { display: block; color: var(--muted); font-weight: 500; }
+
+      /* ---------- Aviso recordatorio ---------- */
+      .aviso {
+        display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+        background: var(--accent-soft); border: 1px solid var(--accent);
+        border-radius: 14px; padding: 12px 14px; margin-bottom: 14px;
+      }
+      .aviso[hidden] { display: none; }
+      .aviso p { margin: 0; flex: 1 1 240px; font-weight: 600; }
+      .aviso p small { display: block; font-weight: 500; color: var(--muted); }
+
+      /* ---------- Secciones y tarjetas ---------- */
+      section { margin-top: 22px; }
+      h2 {
+        font-family: "Barlow Condensed", sans-serif; font-size: 26px; font-weight: 700;
+        margin: 0 0 4px; letter-spacing: .01em;
+      }
+      .sec-sub { color: var(--muted); margin: 0 0 12px; font-size: 14.5px; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 10px; }
+      .card {
+        text-align: left; width: 100%; padding: 12px 13px 13px;
+        background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px;
+        display: flex; flex-direction: column; gap: 6px; min-height: 128px;
+      }
+      .card:active { transform: scale(.985); }
+      .card .c-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+      .card .c-label { font-size: 11.5px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+      .card .c-num { font-family: "Barlow Condensed", sans-serif; font-size: 44px; font-weight: 700; line-height: .95; }
+      .pill {
+        display: inline-block; align-self: flex-start; padding: 3px 10px; border-radius: 999px;
+        font-size: 13.5px; font-weight: 700; background: var(--surface-2); color: var(--muted);
+        border: 1px solid var(--line);
+      }
+      .pill.retiro { background: var(--st-retiro-bg); color: var(--st-retiro-ink); border-color: transparent; }
+      .pill.llena { background: var(--st-llena-bg); color: var(--st-llena-ink); border-color: transparent; }
+      .pill.vacio { background: var(--st-vacio-bg); color: var(--st-vacio-ink); border-color: transparent; }
+      .pill.corte { background: var(--st-corte-bg); color: var(--st-corte-ink); border-color: transparent; }
+      .pill.resguardo { background: var(--st-resguardo-bg); color: var(--st-resguardo-ink); border-color: transparent; }
+      .card .desde { font-size: 13.5px; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+      .card .nota { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+      .card .nota::before { content: "Nota: "; color: var(--muted); font-weight: 500; }
+      .card .tag14 { font-size: 12.5px; font-weight: 700; color: var(--st-resguardo-ink); background: var(--st-resguardo-bg); border-radius: 8px; padding: 3px 8px; align-self: flex-start; }
+      .card .prob {
+        font-size: 13.5px; font-weight: 700; color: var(--danger);
+        background: var(--danger-soft); border-radius: 8px; padding: 4px 8px; overflow-wrap: anywhere;
+      }
+      .card.has-problem { border-color: var(--danger); background: var(--danger-soft); }
+      .card.sin-estatus { border-style: dashed; }
+
+      /* ---------- Paneles (reporte, stats, historial) ---------- */
+      .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+      .panel h2 { margin-bottom: 6px; }
+      pre.reporte {
+        margin: 10px 0 12px; padding: 13px 14px; background: var(--surface-2);
+        border: 1px solid var(--line); border-radius: 12px;
+        font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        font-size: 14.5px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere;
+        max-height: 340px; overflow-y: auto;
+      }
+      .btn-row { display: flex; flex-wrap: wrap; gap: 9px; }
+      .btn {
+        border: 1px solid var(--line); background: var(--surface); border-radius: 11px;
+        padding: 9px 16px; font-weight: 700; font-size: 15px; min-height: 46px;
+      }
+      .btn.primary { background: var(--accent); border-color: var(--accent); color: #1b1e1a; }
+      .btn.whatsapp { background: #22a95c; border-color: #22a95c; color: #fff; }
+      .btn.danger { background: var(--surface); border-color: var(--danger); color: var(--danger); }
+      .btn.danger.armed { background: var(--danger); color: #fff; }
+      .btn.ghost { background: var(--surface-2); }
+      .btn:disabled { opacity: .55; cursor: default; }
+
+      .tabs { display: inline-flex; background: var(--surface-2); border: 1px solid var(--line); border-radius: 11px; padding: 3px; gap: 3px; margin: 6px 0 14px; }
+      .tabs button { border: 0; background: transparent; border-radius: 8px; padding: 7px 18px; font-weight: 700; min-height: 40px; }
+      .tabs button[aria-selected="true"] { background: var(--surface); box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+      .stat-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+      .stat-box { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+      .stat-box .n { font-family: "Barlow Condensed", sans-serif; font-size: 36px; font-weight: 700; line-height: 1; }
+      .stat-box .t { color: var(--muted); font-size: 13.5px; font-weight: 600; margin-top: 3px; }
+      table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+      th { text-align: left; color: var(--muted); font-size: 12.5px; letter-spacing: .05em; text-transform: uppercase; padding: 6px 8px; border-bottom: 2px solid var(--line); }
+      td { padding: 7px 8px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+      tr:last-child td { border-bottom: 0; }
+      td.num, th.num { text-align: right; }
+      .hist { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 0; max-height: 380px; overflow-y: auto; }
+      .hist li { display: flex; gap: 10px; align-items: baseline; padding: 8px 2px; border-bottom: 1px solid var(--line); font-size: 14.5px; flex-wrap: wrap; }
+      .hist li:last-child { border-bottom: 0; }
+      .hist .h-time { color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .hist .h-c { font-weight: 700; white-space: nowrap; }
+      .vacio-msg { color: var(--muted); padding: 10px 2px; }
+
+      /* ---------- Hoja de edición ---------- */
+      .overlay {
+        position: fixed; inset: 0; background: rgba(10, 12, 10, .55);
+        display: none; align-items: flex-end; justify-content: center; z-index: 40;
+      }
+      .overlay.open { display: flex; }
+      .sheet {
+        background: var(--surface); width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto;
+        border-radius: 20px 20px 0 0; padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+        box-shadow: var(--shadow);
+      }
+      @media (min-width: 640px) { .overlay { align-items: center; padding: 18px; } .sheet { border-radius: 20px; } }
+      .sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+      .sheet-head h3 { font-family: "Barlow Condensed", sans-serif; font-size: 32px; margin: 0; line-height: 1; }
+      .sheet-head .sub { color: var(--muted); font-weight: 600; margin-top: 3px; }
+      .close-x { border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px; width: 44px; height: 44px; font-size: 19px; font-weight: 700; flex: 0 0 auto; }
+      .sheet h4 { margin: 18px 0 8px; font-size: 13px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+      .st-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+      .st-btn {
+        border: 1.5px solid var(--line); background: var(--surface-2); border-radius: 12px;
+        padding: 12px 10px; font-weight: 700; font-size: 16px; min-height: 52px;
+      }
+      .st-btn.sel-retiro { background: var(--st-retiro-bg); color: var(--st-retiro-ink); border-color: var(--st-retiro-ink); }
+      .st-btn.sel-llena { background: var(--st-llena-bg); color: var(--st-llena-ink); border-color: var(--st-llena-ink); }
+      .st-btn.sel-vacio { background: var(--st-vacio-bg); color: var(--st-vacio-ink); border-color: var(--st-vacio-ink); }
+      .st-btn.sel-corte { background: var(--st-corte-bg); color: var(--st-corte-ink); border-color: var(--st-corte-ink); }
+      .st-btn.sel-resguardo { background: var(--st-resguardo-bg); color: var(--st-resguardo-ink); border-color: var(--st-resguardo-ink); }
+      .sheet input[type="text"] {
+        width: 100%; border: 1px solid var(--line); background: var(--surface-2);
+        border-radius: 11px; padding: 10px 12px; min-height: 46px;
+      }
+      .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 9px; }
+      .chip { border: 1px solid var(--danger-line); background: var(--danger-soft); color: var(--danger); border-radius: 999px; padding: 7px 14px; font-weight: 700; font-size: 14px; min-height: 40px; }
+      .sheet .fine { color: var(--muted); font-size: 13.5px; margin-top: 6px; }
+
+      .toast {
+        position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px);
+        background: #1b1e1a; color: #fff; padding: 11px 18px; border-radius: 999px; font-weight: 700; font-size: 14.5px;
+        opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; z-index: 60; max-width: 92vw; text-align: center;
+      }
+      .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+      .codigo-txt { color: var(--muted); font-size: 14.5px; margin: 0 0 12px; }
+      @media (prefers-reduced-motion: reduce) { .card:active { transform: none; } .toast, .switch::after { transition: none; } }
+    </style></head>
+
+  
+    
+    
+    
+    
+    
+    
+    
+    
+    
+  
+  <body style="">
+    <div class="wrap">
+
+      <!-- Turno actual -->
+      <div class="turno">
+        <div class="stripe" aria-hidden="true"></div>
+        <div class="turno-body">
+          <div class="turno-main">
+            <div class="turno-label">Turno actual</div>
+            <div class="turno-name" id="turnoName">Nocturno <span class="alias">/ Noche</span></div>
+            <div class="turno-range" id="turnoRange">10:00 pm – 5:00 am</div>
+          </div>
+          <div class="turno-side">
+            <div class="turno-row"><span class="k">Hora</span><span class="v clock" id="clock">02:52 hrs</span></div>
+            <div class="turno-row"><span class="k">Sigue</span><span class="v" id="turnoNext">Matutino · 06:00</span></div>
+            <div class="turno-row" style="border-bottom:0;">
+              <span class="k">Recordatorio<br>cada 2 horas</span>
+              <span class="switch-row">
+                <span class="switch-txt"><small id="reminderInfo">Se activa con el primer cambio</small></span>
+                <button class="switch" id="reminderSwitch" role="switch" aria-checked="true" aria-label="Activar o desactivar el recordatorio de 2 horas"></button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Aviso del recordatorio -->
+      <div class="aviso" id="reminderBanner" hidden="">
+        <p>⏰ Ya pasaron 2 horas desde el último cambio de estatus.
+          <small>Actualiza el tablero para que el reporte salga correcto.</small>
+        </p>
+        <button class="btn primary" id="reminderAck" type="button">Ya actualicé</button>
+      </div>
+
+      <!-- Center / Porteo -->
+      <section aria-labelledby="h-center">
+        <h2 id="h-center">Center / Porteo</h2>
+        <p class="sec-sub">Toca una cortina para cambiar su estatus, agregar una nota o marcar un problema.</p>
+        <div class="grid" id="gridCenter"><button type="button" class="card sin-estatus" data-cortina="11" aria-label="Cortina 11"><span class="c-top"><span><span class="c-label">Cortina</span><br><span class="c-num">11</span></span></span><span class="pill">sin estatus</span></button><button type="button" class="card sin-estatus" data-cortina="12" aria-label="Cortina 12"><span class="c-top"><span><span class="c-label">Cortina</span><br><span class="c-num">12</span></span></span><span class="pill">sin estatus</span></button><button type="button" class="card sin-estatus" data-cortina="13" aria-label="Cortina 13"><span class="c-top"><span><span class="c-label">Cortina</span><br><span class="c-num">13</span></span></span><span class="pill">sin estatus</span></button><button type="button" class="card" data-cortina="14" aria-label="Cortina 14"><span class="c-top"><span><span class="c-label">Cortina</span><br><span class="c-num">14</span></span></span><span class="tag14">Inhabitada · Solo resguardo</span><span class="pill resguardo">inhabitada</span><span class="desde">desde 02:52</span></button><button type="button" class="card sin-estatus" data-cortina="15" aria-label="Cortina 15"><span class="c-top"><span><span class="c-label">Cortina</span><br><span class="c-num">15</span></span></span><span class="pill">sin estatus</span></button><button type="button" class="card sin-estatus" data-cortina="16" aria-label="Cortina 16"><span class="c-top"><span><span class="c-label">Cortina</span><br><span class="c-num">16</span></span></span><span class="pill">sin estatus</span></button><button type="button" class="card sin-estatus" data-cortina="17" aria-label="Cortina 17"><span class="c-top"><span><span class="c-label">Cortina</span><br><span class="c-num">17</span></span></span><span class="pill">sin estatus</span></button><button type="button" class="card sin-estatus" data-cortina="18" aria-label="Cortina 18"><span class="c-top"><span><span class="c-label">Cortina</span><br><span class="c-num">18</span></span></span><span class="pill">sin estatus</span></button><button type="button" class="card sin-estatus" data-cortina="19" aria-label="Cortina 19"><span class="c-top"><span><span class="c-label">Cortina</span><br><span class="c-num">19</span></span></span><span class="pill">sin estatus</span></button></div>
+      </section>
+
+      <!-- Sams -->
+      <section aria-labelledby="h-sams">
+        <h2 id="h-sams">Sams</h2>
+        <div class="grid" id="gridSams"><button type="button" class="card sin-estatus" data-cortina="74" aria-label="Cortina 74"><span class="c-top"><span><span class="c-label">Cortina</span><br><span class="c-num">74</span></span></span><span class="pill">sin estatus</span></button><button type="button" class="card sin-estatus" data-cortina="75" aria-label="Cortina 75"><span class="c-top"><span><span class="c-label">Cortina</span><br><span class="c-num">75</span></span></span><span class="pill">sin estatus</span></button><button type="button" class="card sin-estatus" data-cortina="76" aria-label="Cortina 76"><span class="c-top"><span><span class="c-label">Cortina</span><br><span class="c-num">76</span></span></span><span class="pill">sin estatus</span></button></div>
+      </section>
+
+      <!-- Reporte -->
+      <section class="panel" aria-labelledby="h-reporte">
+        <h2 id="h-reporte">Reporte</h2>
+        <pre class="reporte" id="reportText">Cortina 14 inhabitada
+Sams:</pre>
+        <div class="btn-row">
+          <button class="btn primary" id="btnCopy" type="button">Copiar reporte</button>
+          <button class="btn whatsapp" id="btnWhats" type="button">Compartir por WhatsApp</button>
+        </div>
+      </section>
+
+      <!-- Estadísticas -->
+      <section class="panel" aria-labelledby="h-stats">
+        <h2 id="h-stats">Estadísticas</h2>
+        <div class="tabs" role="tablist" aria-label="Periodo de estadísticas">
+          <button type="button" role="tab" id="tabHoy" aria-selected="true">Hoy</button>
+          <button type="button" role="tab" id="tabSemana" aria-selected="false">Esta semana</button>
+        </div>
+        <div class="stat-cards">
+          <div class="stat-box"><div class="n" id="statRetiros">0</div><div class="t">Retiros en el periodo</div></div>
+          <div class="stat-box"><div class="n" id="statLlena">0 min</div><div class="t">Tiempo acumulado en llena</div></div>
+          <div class="stat-box"><div class="n" id="statCambios">0</div><div class="t">Cambios de estatus</div></div>
+        </div>
+        <table aria-label="Desglose por cortina">
+          <thead>
+            <tr><th>Cortina</th><th class="num">Retiros</th><th class="num">Tiempo en llena</th><th>Estatus actual</th></tr>
+          </thead>
+          <tbody id="statBody"><tr><td><strong>11</strong></td><td class="num">0</td><td class="num">0 min</td><td>sin estatus</td></tr><tr><td><strong>12</strong></td><td class="num">0</td><td class="num">0 min</td><td>sin estatus</td></tr><tr><td><strong>13</strong></td><td class="num">0</td><td class="num">0 min</td><td>sin estatus</td></tr><tr><td><strong>14</strong></td><td class="num">0</td><td class="num">0 min</td><td>inhabitada</td></tr><tr><td><strong>15</strong></td><td class="num">0</td><td class="num">0 min</td><td>sin estatus</td></tr><tr><td><strong>16</strong></td><td class="num">0</td><td class="num">0 min</td><td>sin estatus</td></tr><tr><td><strong>17</strong></td><td class="num">0</td><td class="num">0 min</td><td>sin estatus</td></tr><tr><td><strong>18</strong></td><td class="num">0</td><td class="num">0 min</td><td>sin estatus</td></tr><tr><td><strong>19</strong></td><td class="num">0</td><td class="num">0 min</td><td>sin estatus</td></tr><tr><td><strong>74</strong></td><td class="num">0</td><td class="num">0 min</td><td>sin estatus</td></tr><tr><td><strong>75</strong></td><td class="num">0</td><td class="num">0 min</td><td>sin estatus</td></tr><tr><td><strong>76</strong></td><td class="num">0</td><td class="num">0 min</td><td>sin estatus</td></tr></tbody>
+        </table>
+      </section>
+
+      <!-- Historial -->
+      <section class="panel" aria-labelledby="h-hist">
+        <h2 id="h-hist">Historial de cambios</h2>
+        <ul class="hist" id="histList"></ul>
+        <p class="vacio-msg" id="histEmpty" style="display: block;">Todavía no hay cambios registrados.</p>
+      </section>
+
+      <!-- Acciones y código -->
+      <section class="panel" aria-labelledby="h-acciones">
+        <h2 id="h-acciones">Acciones</h2>
+        <div class="btn-row" style="margin-bottom:18px;">
+          <button class="btn" id="btnCsv" type="button">Descargar en Excel (CSV)</button>
+          <button class="btn danger" id="btnClear" type="button">Limpiar todo</button>
+        </div>
+        <h2 style="font-size:22px;">Código para replicar</h2>
+        <p class="codigo-txt">Esta app es un solo archivo HTML: descárgalo, guárdalo como <strong>estatus-de-cortinas.html</strong> y ábrelo en cualquier navegador o teléfono. No necesita servidor ni internet; los datos se guardan en el navegador (localStorage) de cada dispositivo.</p>
+        <div class="btn-row">
+          <button class="btn primary" id="btnCode" type="button">Descargar código HTML</button>
+          <button class="btn ghost" id="btnCopyCode" type="button">Copiar código</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Hoja de edición de cortina -->
+    <div class="overlay" id="overlay">
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+        <div class="sheet-head">
+          <div>
+            <h3 id="sheetTitle">Cortina —</h3>
+            <div class="sub" id="sheetSub"></div>
+          </div>
+          <button class="close-x" id="sheetClose" type="button" aria-label="Cerrar">✕</button>
+        </div>
+
+        <h4>Estatus</h4>
+        <div class="st-grid" id="stGrid"></div>
+        <div class="btn-row" style="margin-top:9px;">
+          <button class="btn ghost" id="btnNoStatus" type="button">Quitar estatus</button>
+        </div>
+
+        <h4>Nota rápida</h4>
+        <input type="text" id="noteInput" maxlength="80" placeholder="Ej. esperando unidad, folio 123…" autocomplete="off">
+
+        <h4>Problema</h4>
+        <div class="chips">
+          <button class="chip" type="button" data-prob="Puerta dañada">Puerta dañada</button>
+          <button class="chip" type="button" data-prob="Unidad atorada">Unidad atorada</button>
+        </div>
+        <input type="text" id="probInput" maxlength="80" placeholder="O escribe el problema aquí…" autocomplete="off">
+        <div class="btn-row" style="margin-top:12px;">
+          <button class="btn primary" id="btnSaveSheet" type="button">Guardar nota y problema</button>
+          <button class="btn ghost" id="btnNoProb" type="button">Quitar problema</button>
+        </div>
+        <p class="fine">El estatus se aplica en cuanto lo tocas. La nota aparece en la tarjeta y entre paréntesis en el reporte; el problema marca la tarjeta en rojo y sale en el reporte como ⚠ PROBLEMA.</p>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script>
+      "use strict";
+
+      /* ================= Datos base ================= */
+      var CENTER = [11, 12, 13, 14, 15, 16, 17, 18, 19];
+      var SAMS = [74, 75, 76];
+      var ALL = CENTER.concat(SAMS);
+      var STATUSES = ["retiro", "llena", "vacío", "corte de marchamos"];
+      var LS_KEY = "estatus-cortinas-v1";
+      var TWO_HOURS = 2 * 60 * 60 * 1000;
+
+      function emptyCortina() { return { status: null, since: null, note: "", problem: "" }; }
+      function defaultState() {
+        var s = { cortinas: {}, history: [], reminder: true, reminderAck: 0 };
+        ALL.forEach(function (n) { s.cortinas[n] = emptyCortina(); });
+        // La 14 está inhabitada desde que el tablero empieza a llevar su control.
+        s.cortinas[14].since = Date.now();
+        return s;
+      }
+      function loadState() {
+        try {
+          var raw = localStorage.getItem(LS_KEY);
+          if (!raw) return defaultState();
+          var s = JSON.parse(raw);
+          var d = defaultState();
+          ALL.forEach(function (n) {
+            if (s.cortinas && s.cortinas[n]) {
+              d.cortinas[n] = {
+                status: s.cortinas[n].status || null,
+                since: s.cortinas[n].since || null,
+                note: s.cortinas[n].note || "",
+                problem: s.cortinas[n].problem || ""
+              };
+            }
+          });
+          d.history = Array.isArray(s.history) ? s.history : [];
+          d.reminder = s.reminder !== false;
+          d.reminderAck = s.reminderAck || 0;
+          return d;
+        } catch (e) { return defaultState(); }
+      }
+      var state = loadState();
+      function save() {
+        try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {}
+      }
+
+      /* ================= Utilidades de tiempo ================= */
+      function pad(n) { return (n < 10 ? "0" : "") + n; }
+      function fmtTime(ts) { var d = new Date(ts); return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+      function fmtFecha(ts) {
+        var d = new Date(ts);
+        return pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear();
+      }
+      function esHoy(ts) {
+        var d = new Date(ts), n = new Date();
+        return d.getDate() === n.getDate() && d.getMonth() === n.getMonth() && d.getFullYear() === n.getFullYear();
+      }
+      function fmtDesde(ts) {
+        var base = "desde " + fmtTime(ts);
+        if (!esHoy(ts)) base += " · " + pad(new Date(ts).getDate()) + "/" + pad(new Date(ts).getMonth() + 1);
+        return base;
+      }
+      function fmtDur(mins) {
+        mins = Math.round(mins);
+        if (mins < 60) return mins + " min";
+        var h = Math.floor(mins / 60), m = mins % 60;
+        return m ? h + " h " + m + " min" : h + " h";
+      }
+      function inicioHoy() { var d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
+      function inicioSemana() {
+        var d = new Date(); d.setHours(0, 0, 0, 0);
+        var dow = (d.getDay() + 6) % 7; // lunes = 0
+        d.setDate(d.getDate() - dow);
+        return d.getTime();
+      }
+
+      /* ================= Turnos ================= */
+      var SHIFTS = {
+        matutino:   { name: "Matutino",   alias: "Mañana", range: "6:00 am – 2:00 pm" },
+        vespertino: { name: "Vespertino", alias: "Tarde",  range: "2:00 pm – 9:30 pm" },
+        nocturno:   { name: "Nocturno",   alias: "Noche",  range: "10:00 pm – 5:00 am" }
+      };
+      function atTime(h, m, dayOffset) {
+        var d = new Date(); d.setDate(d.getDate() + (dayOffset || 0)); d.setHours(h, m, 0, 0); return d;
+      }
+      function getShiftInfo(now) {
+        var mins = now.getHours() * 60 + now.getMinutes();
+        var cur = null, nxt = null;
+        function mk(id, s, e) { var o = { id: id, startDate: s, endDate: e || null }; for (var k in SHIFTS[id]) o[k] = SHIFTS[id][k]; return o; }
+        if (mins >= 360 && mins < 840)       { cur = mk("matutino", atTime(6, 0, 0), atTime(14, 0, 0));   nxt = mk("vespertino", atTime(14, 0, 0)); }
+        else if (mins >= 840 && mins < 1290) { cur = mk("vespertino", atTime(14, 0, 0), atTime(21, 30, 0)); nxt = mk("nocturno", atTime(22, 0, 0)); }
+        else if (mins >= 1290 && mins < 1320){ nxt = mk("nocturno", atTime(22, 0, 0)); }
+        else if (mins >= 1320)               { cur = mk("nocturno", atTime(22, 0, 0), atTime(5, 0, 1));   nxt = mk("matutino", atTime(6, 0, 1)); }
+        else if (mins < 300)                 { cur = mk("nocturno", atTime(22, 0, -1), atTime(5, 0, 0));  nxt = mk("matutino", atTime(6, 0, 0)); }
+        else                                 { nxt = mk("matutino", atTime(6, 0, 0)); }
+        return { current: cur, next: nxt };
+      }
+
+      /* ================= Referencias DOM ================= */
+      function $(id) { return document.getElementById(id); }
+      var gridCenter = $("gridCenter"), gridSams = $("gridSams");
+
+      function statusClass(st) {
+        if (st === "retiro") return "retiro";
+        if (st === "llena") return "llena";
+        if (st === "vacío") return "vacio";
+        if (st === "corte de marchamos") return "corte";
+        if (st === "resguardo") return "resguardo";
+        return "";
+      }
+
+      /* ================= Tarjetas ================= */
+      function cardHTML(n) {
+        var c = state.cortinas[n];
+        var cls = "card" + (c.problem ? " has-problem" : "") + (!c.status && n !== 14 ? " sin-estatus" : "");
+        var pill;
+        if (n === 14 && !c.status) pill = '<span class="pill resguardo">inhabitada</span>';
+        else if (c.status) pill = '<span class="pill ' + statusClass(c.status) + '">' + c.status + "</span>";
+        else pill = '<span class="pill">sin estatus</span>';
+        var html = '<button type="button" class="' + cls + '" data-cortina="' + n + '" aria-label="Cortina ' + n + '">';
+        html += '<span class="c-top"><span><span class="c-label">Cortina</span><br><span class="c-num">' + n + "</span></span></span>";
+        if (n === 14) html += '<span class="tag14">Inhabitada · Solo resguardo</span>';
+        html += pill;
+        if (c.since && (c.status || n === 14)) html += '<span class="desde">' + fmtDesde(c.since) + "</span>";
+        if (c.note) html += '<span class="nota">' + escapeHTML(c.note) + "</span>";
+        if (c.problem) html += '<span class="prob">⚠ PROBLEMA: ' + escapeHTML(c.problem) + "</span>";
+        html += "</button>";
+        return html;
+      }
+      function escapeHTML(s) {
+        return String(s).replace(/[&<>"']/g, function (ch) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+        });
+      }
+      function renderCards() {
+        gridCenter.innerHTML = CENTER.map(cardHTML).join("");
+        gridSams.innerHTML = SAMS.map(cardHTML).join("");
+      }
+
+      /* ================= Reporte ================= */
+      function reportLine(n) {
+        var c = state.cortinas[n];
+        if (n === 14) {
+          var l14 = "Cortina 14 " + (c.status === "resguardo" ? "resguardo" : "inhabitada");
+          if (c.note) l14 += " (" + c.note + ")";
+          if (c.problem) l14 += " ⚠ PROBLEMA: " + c.problem;
+          return l14;
+        }
+        if (!c.status && !c.problem) return null;
+        var l = "Cortina " + n;
+        if (c.status) l += " " + c.status;
+        if (c.note) l += " (" + c.note + ")";
+        if (c.problem) l += " ⚠ PROBLEMA: " + c.problem;
+        return l;
+      }
+      function buildReport() {
+        var lines = [];
+        CENTER.forEach(function (n) { var l = reportLine(n); if (l) lines.push(l); });
+        lines.push("Sams:");
+        SAMS.forEach(function (n) { var l = reportLine(n); if (l) lines.push(l); });
+        return lines.join("\n");
+      }
+      function renderReport() { $("reportText").textContent = buildReport(); }
+
+      /* ================= Estadísticas ================= */
+      var statPeriod = "hoy";
+      function llenaMinutes(n, pStart, pEnd) {
+        var evs = state.history.filter(function (h) { return h.c === n; }).sort(function (a, b) { return a.ts - b.ts; });
+        var total = 0, i, s, e;
+        if (!evs.length) {
+          var c = state.cortinas[n];
+          if (c.status === "llena" && c.since) total = Math.max(0, Math.min(pEnd, pEnd) - Math.max(c.since, pStart));
+          return total / 60000;
+        }
+        for (i = 0; i < evs.length; i++) {
+          if (evs[i].to !== "llena") continue;
+          s = evs[i].ts;
+          e = (i + 1 < evs.length) ? evs[i + 1].ts : pEnd;
+          total += Math.max(0, Math.min(e, pEnd) - Math.max(s, pStart));
+        }
+        return total / 60000;
+      }
+      function renderStats() {
+        var now = Date.now();
+        var pStart = statPeriod === "hoy" ? inicioHoy() : inicioSemana();
+        var inPeriod = state.history.filter(function (h) { return h.ts >= pStart && h.ts <= now; });
+        var retiros = inPeriod.filter(function (h) { return h.to === "retiro"; }).length;
+        var llenaTotal = 0;
+        var rows = ALL.map(function (n) {
+          var r = inPeriod.filter(function (h) { return h.c === n && h.to === "retiro"; }).length;
+          var lm = llenaMinutes(n, pStart, now);
+          llenaTotal += lm;
+          var c = state.cortinas[n];
+          var actual = n === 14 && !c.status ? "inhabitada" : (c.status || "sin estatus");
+          return "<tr><td><strong>" + n + "</strong></td><td class='num'>" + r + "</td><td class='num'>" + fmtDur(lm) + "</td><td>" + actual + "</td></tr>";
+        });
+        $("statRetiros").textContent = retiros;
+        $("statLlena").textContent = fmtDur(llenaTotal);
+        $("statCambios").textContent = inPeriod.length;
+        $("statBody").innerHTML = rows.join("");
+      }
+
+      /* ================= Historial ================= */
+      function renderHistory() {
+        var list = state.history.slice().sort(function (a, b) { return b.ts - a.ts; }).slice(0, 60);
+        $("histEmpty").style.display = list.length ? "none" : "block";
+        $("histList").innerHTML = list.map(function (h) {
+          var cuando = (esHoy(h.ts) ? "" : fmtFecha(h.ts) + " · ") + fmtTime(h.ts);
+          var txt = h.to ? ("→ " + h.to) : (h.c === 14 ? "→ inhabitada" : "→ sin estatus");
+          if (h.from) txt = h.from + " " + txt;
+          return '<li><span class="h-time">' + cuando + '</span><span class="h-c">Cortina ' + h.c + "</span><span>" + escapeHTML(txt) + "</span></li>";
+        }).join("");
+      }
+
+      /* ================= Turno y recordatorio ================= */
+      function lastChangeTs() {
+        var m = 0;
+        state.history.forEach(function (h) { if (h.ts > m) m = h.ts; });
+        ALL.forEach(function (n) {
+          var c = state.cortinas[n];
+          if (c.status && c.since && c.since > m) m = c.since;
+        });
+        return m;
+      }
+      function renderShift() {
+        var now = new Date();
+        $("clock").textContent = fmtTime(now.getTime()) + " hrs";
+        var info = getShiftInfo(now);
+        if (info.current) {
+          $("turnoName").innerHTML = escapeHTML(info.current.name) + ' <span class="alias">/ ' + escapeHTML(info.current.alias) + "</span>";
+          $("turnoRange").textContent = info.current.range;
+        } else {
+          $("turnoName").textContent = "Entre turnos";
+          $("turnoRange").textContent = "Ningún turno activo en este momento";
+        }
+        if (info.next) {
+          $("turnoNext").textContent = info.next.name + " · " + fmtTime(info.next.startDate.getTime());
+        }
+        // Recordatorio
+        var sw = $("reminderSwitch");
+        sw.setAttribute("aria-checked", state.reminder ? "true" : "false");
+        var banner = $("reminderBanner");
+        var infoTxt = "Desactivado";
+        var show = false;
+        if (state.reminder) {
+          if (info.current) {
+            var last = lastChangeTs();
+            if (!last) {
+              infoTxt = "Se activa con el primer cambio";
+            } else {
+              var base = last;
+              if (state.reminderAck > base) base = state.reminderAck;
+              var shiftStart = info.current.startDate.getTime();
+              if (base < shiftStart) base = shiftStart;
+              var due = base + TWO_HOURS;
+              if (now.getTime() >= due) { show = true; infoTxt = "Aviso pendiente"; }
+              else infoTxt = "Próximo aviso " + fmtTime(due);
+            }
+          } else {
+            infoTxt = "Activo · solo dentro del turno";
+          }
+        }
+        $("reminderInfo").textContent = infoTxt;
+        banner.hidden = !show;
+      }
+
+      function renderAll() { renderCards(); renderReport(); renderStats(); renderHistory(); renderShift(); }
+
+      /* ================= Cambios de estatus ================= */
+      function setStatus(n, st) {
+        var c = state.cortinas[n];
+        if (c.status === st) return;
+        var from = c.status;
+        c.status = st;
+        // Al quitar el estatus, la 14 vuelve a inhabitada desde este momento.
+        c.since = (st || n === 14) ? Date.now() : null;
+        state.history.push({ c: n, from: from, to: st, ts: Date.now() });
+        save();
+        renderAll();
+      }
+
+      /* ================= Hoja de edición ================= */
+      var selected = null;
+      var overlay = $("overlay");
+      function openSheet(n) {
+        selected = n;
+        var c = state.cortinas[n];
+        $("sheetTitle").textContent = "Cortina " + n;
+        $("sheetSub").textContent = n === 14
+          ? "Inhabitada · Solo resguardo de unidades"
+          : (SAMS.indexOf(n) >= 0 ? "Grupo Sams" : "Grupo Center / Porteo");
+        var opts = n === 14 ? ["resguardo"] : STATUSES;
+        $("stGrid").innerHTML = opts.map(function (st) {
+          var sel = c.status === st ? " sel-" + statusClass(st) : "";
+          return '<button type="button" class="st-btn' + sel + '" data-status="' + st + '">' + st + "</button>";
+        }).join("");
+        $("noteInput").value = c.note || "";
+        $("probInput").value = c.problem || "";
+        overlay.classList.add("open");
+      }
+      function closeSheet() { overlay.classList.remove("open"); selected = null; }
+
+      document.addEventListener("click", function (ev) {
+        var card = ev.target.closest ? ev.target.closest("[data-cortina]") : null;
+        if (card) { openSheet(parseInt(card.getAttribute("data-cortina"), 10)); return; }
+        var stb = ev.target.closest ? ev.target.closest("[data-status]") : null;
+        if (stb && selected !== null) {
+          setStatus(selected, stb.getAttribute("data-status"));
+          openSheetRefresh();
+          return;
+        }
+        var chip = ev.target.closest ? ev.target.closest("[data-prob]") : null;
+        if (chip) { $("probInput").value = chip.getAttribute("data-prob"); }
+      });
+      function openSheetRefresh() {
+        if (selected === null) return;
+        var c = state.cortinas[selected];
+        var btns = $("stGrid").querySelectorAll("[data-status]");
+        btns.forEach(function (b) {
+          var st = b.getAttribute("data-status");
+          b.className = "st-btn" + (c.status === st ? " sel-" + statusClass(st) : "");
+        });
+      }
+      $("sheetClose").addEventListener("click", closeSheet);
+      overlay.addEventListener("click", function (ev) { if (ev.target === overlay) closeSheet(); });
+      document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") closeSheet(); });
+      $("btnNoStatus").addEventListener("click", function () {
+        if (selected === null) return;
+        setStatus(selected, null);
+        openSheetRefresh();
+      });
+      $("btnNoProb").addEventListener("click", function () { $("probInput").value = ""; });
+      $("btnSaveSheet").addEventListener("click", function () {
+        if (selected === null) return;
+        var c = state.cortinas[selected];
+        c.note = $("noteInput").value.trim();
+        c.problem = $("probInput").value.trim();
+        save();
+        renderAll();
+        var savedN = selected;
+        closeSheet();
+        showToast("Cortina " + savedN + " actualizada");
+      });
+
+      /* ================= Reporte: copiar / WhatsApp ================= */
+      var toastTimer = null;
+      function showToast(msg) {
+        var t = $("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2400);
+      }
+      function copyText(text, okMsg) {
+        function fallback() {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed"; ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand("copy"); showToast(okMsg); }
+          catch (e) { showToast("No se pudo copiar automáticamente"); }
+          document.body.removeChild(ta);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () { showToast(okMsg); }, fallback);
+        } else fallback();
+      }
+      $("btnCopy").addEventListener("click", function () { copyText(buildReport(), "Reporte copiado"); });
+      $("btnWhats").addEventListener("click", function () {
+        window.open("https://wa.me/?text=" + encodeURIComponent(buildReport()), "_blank");
+      });
+
+      /* ================= Estadísticas: pestañas ================= */
+      $("tabHoy").addEventListener("click", function () {
+        statPeriod = "hoy";
+        $("tabHoy").setAttribute("aria-selected", "true");
+        $("tabSemana").setAttribute("aria-selected", "false");
+        renderStats();
+      });
+      $("tabSemana").addEventListener("click", function () {
+        statPeriod = "semana";
+        $("tabSemana").setAttribute("aria-selected", "true");
+        $("tabHoy").setAttribute("aria-selected", "false");
+        renderStats();
+      });
+
+      /* ================= Recordatorio ================= */
+      $("reminderSwitch").addEventListener("click", function () {
+        state.reminder = !state.reminder;
+        save();
+        renderShift();
+        showToast(state.reminder ? "Recordatorio activado" : "Recordatorio desactivado");
+      });
+      $("reminderAck").addEventListener("click", function () {
+        state.reminderAck = Date.now();
+        save();
+        renderShift();
+      });
+
+      /* ================= CSV ================= */
+      function csvCell(v) {
+        v = v === null || v === undefined ? "" : String(v);
+        if (/[",\n]/.test(v)) v = '"' + v.replace(/"/g, '""') + '"';
+        return v;
+      }
+      function downloadBlob(content, filename, type) {
+        var blob = new Blob([content], { type: type });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+      }
+      $("btnCsv").addEventListener("click", function () {
+        var rows = [];
+        rows.push(["TABLERO ACTUAL"].map(csvCell).join(","));
+        rows.push(["Cortina", "Grupo", "Estatus", "Desde", "Nota", "Problema"].map(csvCell).join(","));
+        ALL.forEach(function (n) {
+          var c = state.cortinas[n];
+          var est = n === 14 && !c.status ? "inhabitada" : (c.status || "");
+          rows.push([n, SAMS.indexOf(n) >= 0 ? "Sams" : "Center/Porteo", est, c.since ? fmtFecha(c.since) + " " + fmtTime(c.since) : "", c.note, c.problem].map(csvCell).join(","));
+        });
+        rows.push("");
+        rows.push(["HISTORIAL"].map(csvCell).join(","));
+        rows.push(["Fecha", "Hora", "Cortina", "Estatus anterior", "Estatus nuevo"].map(csvCell).join(","));
+        state.history.slice().sort(function (a, b) { return a.ts - b.ts; }).forEach(function (h) {
+          rows.push([fmtFecha(h.ts), fmtTime(h.ts), h.c, h.from || "", h.to || (h.c === 14 ? "inhabitada" : "sin estatus")].map(csvCell).join(","));
+        });
+        var d = new Date();
+        var name = "estatus-cortinas-" + d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + ".csv";
+        downloadBlob("﻿" + rows.join("\r\n"), name, "text/csv;charset=utf-8");
+        showToast("CSV descargado");
+      });
+
+      /* ================= Limpiar todo (dos pasos) ================= */
+      var clearArmed = false, clearTimer = null;
+      $("btnClear").addEventListener("click", function () {
+        var btn = $("btnClear");
+        if (!clearArmed) {
+          clearArmed = true;
+          btn.textContent = "¿Seguro? Toca otra vez para borrar estatus, notas y problemas";
+          btn.classList.add("armed");
+          clearTimer = setTimeout(function () {
+            clearArmed = false;
+            btn.textContent = "Limpiar todo";
+            btn.classList.remove("armed");
+          }, 5000);
+          return;
+        }
+        clearTimeout(clearTimer);
+        clearArmed = false;
+        btn.textContent = "Limpiar todo";
+        btn.classList.remove("armed");
+        var now = Date.now();
+        ALL.forEach(function (n) {
+          var c = state.cortinas[n];
+          if (c.status) state.history.push({ c: n, from: c.status, to: null, ts: now });
+          state.cortinas[n] = emptyCortina();
+        });
+        state.cortinas[14].since = now;
+        save();
+        renderAll();
+        showToast("Tablero limpio");
+      });
+
+      /* ================= Código para replicar ================= */
+      function pageCode() {
+        return "<!doctype html>\n" + document.documentElement.outerHTML;
+      }
+      $("btnCode").addEventListener("click", function () {
+        downloadBlob(pageCode(), "estatus-de-cortinas.html", "text/html;charset=utf-8");
+        showToast("Código descargado: estatus-de-cortinas.html");
+      });
+      $("btnCopyCode").addEventListener("click", function () {
+        copyText(pageCode(), "Código copiado");
+      });
+
+      /* ================= Arranque y reloj ================= */
+      renderAll();
+      setInterval(function () { renderShift(); renderStats(); }, 30000);
+      setInterval(function () {
+        var now = new Date();
+        $("clock").textContent = fmtTime(now.getTime()) + " hrs";
+      }, 10000);
+    </script>
+  
+
+</body></html>
