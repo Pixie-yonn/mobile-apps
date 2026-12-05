@@ -16,6 +16,14 @@ if (keystoreB64File.exists()) {
     decodedKeystoreFile.writeBytes(Base64.getMimeDecoder().decode(keystoreB64File.readText()))
 }
 
+// App icon image (base64 text in repo, decoded to drawable at build time)
+val iconB64File = rootProject.file("icon/ic_launcher_image.b64")
+val decodedIconFile = file("src/main/res/drawable/ic_launcher_image.png")
+if (iconB64File.exists()) {
+    decodedIconFile.parentFile.mkdirs()
+    decodedIconFile.writeBytes(Base64.getMimeDecoder().decode(iconB64File.readText()))
+}
+
 android {
     namespace = "com.pixieyonn.estatuscortinas"
     compileSdk = 34
@@ -24,8 +32,8 @@ android {
         applicationId = "com.pixieyonn.estatuscortinas"
         minSdk = 26
         targetSdk = 34
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "1.4"
     }
 
     signingConfigs {
