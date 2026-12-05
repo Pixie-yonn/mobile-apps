@@ -13,7 +13,7 @@ val keystoreB64File = rootProject.file("keystore/release.keystore.b64")
 val decodedKeystoreFile = file("${buildDir}/release.keystore")
 if (keystoreB64File.exists()) {
     decodedKeystoreFile.parentFile.mkdirs()
-    decodedKeystoreFile.writeBytes(Base64.getDecoder().decode(keystoreB64File.readText().trim()))
+    decodedKeystoreFile.writeBytes(Base64.getMimeDecoder().decode(keystoreB64File.readText()))
 }
 
 android {
