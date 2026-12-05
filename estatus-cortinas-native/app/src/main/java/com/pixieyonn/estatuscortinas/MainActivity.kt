@@ -378,14 +378,14 @@ fun EstatusApp() {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(buildReport(), fontSize = 14.sp, modifier = Modifier.fillMaxWidth().background(Color(0xFF0A0A14), RoundedCornerShape(12.dp)).padding(12.dp))
                     Spacer(modifier = Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Button(onClick = {
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                             clipboard.setPrimaryClip(ClipData.newPlainText("reporte", buildReport()))
                             scope.launch {
                                 snackbarHostState.showSnackbar("Reporte copiado")
                             }
-                        }) { Text("Copiar reporte") }
+                        }, modifier = Modifier.fillMaxWidth()) { Text("Copiar reporte") }
                         Button(
                             onClick = {
                                 val intent = Intent(Intent.ACTION_SEND).apply {
@@ -403,7 +403,8 @@ fun EstatusApp() {
                                     context.startActivity(Intent.createChooser(fallback, "Compartir reporte"))
                                 }
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E676), contentColor = Color(0xFF050510))
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E676), contentColor = Color(0xFF050510)),
+                            modifier = Modifier.fillMaxWidth()
                         ) { Text("WhatsApp") }
                     }
                 }
@@ -440,18 +441,18 @@ fun EstatusApp() {
                     Spacer(modifier = Modifier.height(12.dp))
                     // Table header
                     Row(modifier = Modifier.fillMaxWidth()) {
-                        Text("Cortina", modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                        Text("Retiros", modifier = Modifier.width(70.dp), fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                        Text("Tiempo en llena", modifier = Modifier.width(110.dp), fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                        Text("Estatus actual", modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text("Cortina", modifier = Modifier.weight(0.7f), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text("Retiros", modifier = Modifier.width(56.dp), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text("Tiempo en llena", modifier = Modifier.width(96.dp), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text("Estatus actual", modifier = Modifier.weight(1.3f), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     }
                     HorizontalDivider()
                     rows.forEach { (n, r, lmActual) ->
                         Row(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                            Text(n.toString(), modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                            Text(r.toString(), modifier = Modifier.width(70.dp))
-                            Text(fmtDur(lmActual.first), modifier = Modifier.width(110.dp))
-                            Text(lmActual.second, modifier = Modifier.weight(1f))
+                            Text(n.toString(), modifier = Modifier.weight(0.7f), fontWeight = FontWeight.Bold)
+                            Text(r.toString(), modifier = Modifier.width(56.dp))
+                            Text(fmtDur(lmActual.first), modifier = Modifier.width(96.dp))
+                            Text(lmActual.second, modifier = Modifier.weight(1.3f))
                         }
                         HorizontalDivider()
                     }
@@ -487,7 +488,7 @@ fun EstatusApp() {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text("Acciones", fontSize = 24.sp, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         OutlinedButton(onClick = {
                             // Build CSV and share
                             val rows = mutableListOf<String>()
@@ -519,7 +520,7 @@ fun EstatusApp() {
                             scope.launch {
                                 snackbarHostState.showSnackbar("CSV listo para compartir")
                             }
-                        }) { Text("Descargar en Excel (CSV)") }
+                        }, modifier = Modifier.fillMaxWidth()) { Text("Descargar en Excel (CSV)") }
                         OutlinedButton(
                             onClick = {
                                 if (!clearArmed) {
@@ -542,7 +543,8 @@ fun EstatusApp() {
                                     }
                                 }
                             },
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                            modifier = Modifier.fillMaxWidth()
                         ) { Text(if (clearArmed) "Confirmar limpieza" else "Limpiar todo") }
                     }
                 }
@@ -596,7 +598,7 @@ fun EstatusApp() {
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(value = probInput, onValueChange = { if (it.length <= 80) probInput = it }, placeholder = { Text("O escribe el problema aquí…") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     Spacer(modifier = Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = {
                             c.note = noteInput.trim()
                             c.problem = probInput.trim()
@@ -605,8 +607,8 @@ fun EstatusApp() {
                             scope.launch {
                                 snackbarHostState.showSnackbar("Cortina $n actualizada")
                             }
-                        }) { Text("Guardar nota y problema") }
-                        OutlinedButton(onClick = { probInput = "" }) { Text("Quitar problema") }
+                        }, modifier = Modifier.fillMaxWidth()) { Text("Guardar nota y problema") }
+                        OutlinedButton(onClick = { probInput = "" }, modifier = Modifier.fillMaxWidth()) { Text("Quitar problema") }
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text("El estatus se aplica en cuanto lo tocas. La nota aparece en la tarjeta y entre paréntesis en el reporte; el problema marca la tarjeta en rojo y sale en el reporte como ⚠ PROBLEMA.", fontSize = 12.sp, color = MaterialTheme.colorScheme.secondary)
