@@ -16,12 +16,14 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -76,6 +78,31 @@ fun fmtDur(mins: Double): String {
     val r = m % 60
     return if (r != 0) "$h h $r min" else "$h h"
 }
+
+fun statusNeonColor(status: String?): Color {
+    return when (status) {
+        "retiro" -> Color(0xFF00E5FF)
+        "llena" -> Color(0xFF00FF9D)
+        "vacío" -> Color(0xFFB388FF)
+        "corte de marchamos" -> Color(0xFFFFAB00)
+        "resguardo" -> Color(0xFFFF2E9A)
+        "inhabitada" -> Color(0xFF9D6BFF)
+        else -> Color(0xFF2A2A3A)
+    }
+}
+fun statusOnColor(status: String?): Color {
+    return when (status) {
+        "retiro", "llena", "vacío", "corte de marchamos", "resguardo", "inhabitada" -> Color(0xFF050510)
+        else -> Color(0xFF9E9EAD)
+    }
+}
+fun statusBorderColor(status: String?, n: Int, isProblem: Boolean): Color {
+    if (isProblem) return Color(0xFFFF3B5C)
+    if (n == 14 && status == null) return Color(0xFF9D6BFF)
+    if (status != null) return statusNeonColor(status)
+    return Color(0xFF2A2A45)
+}
+
 fun inicioHoy(): Long {
     val c = Calendar.getInstance().apply {
         set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
@@ -245,9 +272,9 @@ fun EstatusApp() {
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // Turno actual
-            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
                 Column {
-                    Box(modifier = Modifier.fillMaxWidth().height(7.dp).background(Color(0xFFF5B301)))
+                    Box(modifier = Modifier.fillMaxWidth().height(7.dp).background(Brush.horizontalGradient(listOf(Color(0xFF00E5FF), Color(0xFFB388FF), Color(0xFFFF2E9A)))))
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Column(modifier = Modifier.weight(1f)) {
@@ -345,11 +372,11 @@ fun EstatusApp() {
             }
 
             // Reporte
-            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text("Reporte", fontSize = 24.sp, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(buildReport(), fontSize = 14.sp, modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp)).padding(12.dp))
+                    Text(buildReport(), fontSize = 14.sp, modifier = Modifier.fillMaxWidth().background(Color(0xFF0A0A14), RoundedCornerShape(12.dp)).padding(12.dp))
                     Spacer(modifier = Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                         Button(onClick = {
@@ -376,14 +403,14 @@ fun EstatusApp() {
                                     context.startActivity(Intent.createChooser(fallback, "Compartir reporte"))
                                 }
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF22A95C))
-                        ) { Text("WhatsApp", color = Color.White) }
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E676), contentColor = Color(0xFF050510))
+                        ) { Text("WhatsApp") }
                     }
                 }
             }
 
             // Estadísticas
-            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text("Estadísticas", fontSize = 24.sp, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.height(8.dp))
@@ -432,7 +459,7 @@ fun EstatusApp() {
             }
 
             // Historial
-            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text("Historial de cambios", fontSize = 24.sp, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.height(8.dp))
@@ -456,7 +483,7 @@ fun EstatusApp() {
             }
 
             // Acciones
-            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text("Acciones", fontSize = 24.sp, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.height(12.dp))
@@ -549,7 +576,7 @@ fun EstatusApp() {
                                     setStatus(n, st)
                                 },
                                 modifier = Modifier.fillMaxWidth(),
-                                colors = if (isSel) ButtonDefaults.buttonColors() else ButtonDefaults.outlinedButtonColors()
+                                colors = if (isSel) ButtonDefaults.buttonColors(containerColor = statusNeonColor(st), contentColor = statusOnColor(st)) else ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFF5F5FF))
                             ) { Text(st) }
                         }
                     }
@@ -596,53 +623,47 @@ fun EstatusApp() {
 fun CortinaCard(n: Int, state: AppState, onClick: () -> Unit) {
     val c = state.cortinas[n] ?: Cortina()
     val isProblem = c.problem.isNotEmpty()
-    val isSinEstatus = c.status == null && n != 14
-    val borderColor = if (isProblem) Color(0xFFDC2626) else MaterialTheme.colorScheme.outline
-    val containerColor = if (isProblem) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surface
+    val pillText = when {
+        n == 14 && c.status == null -> "inhabitada"
+        c.status != null -> c.status!!
+        else -> "sin estatus"
+    }
+    val neon = statusNeonColor(pillText)
+    val onNeon = statusOnColor(pillText)
+    val borderColor = statusBorderColor(c.status, n, isProblem)
+    val containerColor = if (isProblem) Color(0xFF1F0A12) else Color(0xFF12121F)
+    val numberColor = if (c.status != null) neon else if (n == 14 && c.status == null) Color(0xFF9D6BFF) else Color(0xFFF5F5FF)
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 128.dp)
-            .border(1.5.dp, borderColor, RoundedCornerShape(14.dp))
+            .heightIn(min = 136.dp)
+            .border(1.5.dp, borderColor, RoundedCornerShape(18.dp))
             .clickable { onClick() },
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = containerColor)
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
     ) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Column {
-                    Text("CORTINA", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)
-                    Text(n.toString(), fontSize = 36.sp, fontWeight = FontWeight.Bold, lineHeight = 36.sp)
-                }
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("CORTINA", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF8E8EAD))
+                Box(modifier = Modifier.size(9.dp).background(neon, CircleShape))
             }
+            Text(n.toString(), fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 38.sp, color = numberColor)
             if (n == 14) {
-                Text("Inhabitada · Solo resguardo", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)
+                Text("Inhabitada · Solo resguardo", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFC4B5FD))
             }
-            val pillText = when {
-                n == 14 && c.status == null -> "inhabitada"
-                c.status != null -> c.status!!
-                else -> "sin estatus"
-            }
-            val pillColor = when (pillText) {
-                "retiro" -> Color(0xFFDBEAFE)
-                "llena" -> Color(0xFFFEF3C7)
-                "vacío" -> Color(0xFFD1FAE5)
-                "corte de marchamos" -> Color(0xFFFCE7F3)
-                "resguardo", "inhabitada" -> Color(0xFFE2E8F0)
-                else -> MaterialTheme.colorScheme.surfaceVariant
-            }
-            Box(modifier = Modifier.background(pillColor, RoundedCornerShape(999.dp)).padding(horizontal = 10.dp, vertical = 3.dp)) {
-                Text(pillText, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Box(modifier = Modifier.background(neon, RoundedCornerShape(999.dp)).padding(horizontal = 12.dp, vertical = 5.dp)) {
+                Text(pillText.uppercase(), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = onNeon)
             }
             if (c.since != null && (c.status != null || n == 14)) {
-                Text(fmtDesde(c.since!!), fontSize = 13.sp, color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.SemiBold)
+                Text(fmtDesde(c.since!!), fontSize = 12.sp, color = Color(0xFFA0A0C0), fontWeight = FontWeight.SemiBold)
             }
             if (c.note.isNotEmpty()) {
-                Text("Nota: ${c.note}", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text("Nota: ${c.note}", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFE8E8FF))
             }
             if (c.problem.isNotEmpty()) {
-                Box(modifier = Modifier.background(MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(8.dp)).padding(6.dp)) {
-                    Text("⚠ PROBLEMA: ${c.problem}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
+                Box(modifier = Modifier.background(Color(0xFFFF3B5C).copy(alpha = 0.15f), RoundedCornerShape(10.dp)).padding(7.dp)) {
+                    Text("⚠ PROBLEMA: ${c.problem}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFF8FA3))
                 }
             }
         }
@@ -651,10 +672,10 @@ fun CortinaCard(n: Int, state: AppState, onClick: () -> Unit) {
 
 @Composable
 fun StatBox(value: String, label: String, modifier: Modifier = Modifier) {
-    Card(modifier = modifier, shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+    Card(modifier = modifier, shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1A2E)), elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)) {
         Column(modifier = Modifier.padding(12.dp)) {
-            Text(value, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-            Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.SemiBold)
+            Text(value, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF00E5FF))
+            Text(label, fontSize = 12.sp, color = Color(0xFFA0A0C0), fontWeight = FontWeight.SemiBold)
         }
     }
 }
