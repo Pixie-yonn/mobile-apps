@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import com.pixieyonn.estatuscortinas.data.*
 import com.pixieyonn.estatuscortinas.ui.EstatusTheme
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.util.*
 
 class MainActivity : ComponentActivity() {
@@ -280,7 +281,7 @@ fun EstatusApp() {
                                 onCheckedChange = {
                                     state.reminder = it
                                     saveAndRefresh()
-                                    kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                                    scope.launch {
                                         snackbarHostState.showSnackbar(if (it) "Recordatorio activado" else "Recordatorio desactivado")
                                     }
                                 }
@@ -354,7 +355,7 @@ fun EstatusApp() {
                         Button(onClick = {
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                             clipboard.setPrimaryClip(ClipData.newPlainText("reporte", buildReport()))
-                            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                            scope.launch {
                                 snackbarHostState.showSnackbar("Reporte copiado")
                             }
                         }) { Text("Copiar reporte") }
@@ -488,7 +489,7 @@ fun EstatusApp() {
                                 putExtra(Intent.EXTRA_SUBJECT, "estatus-cortinas.csv")
                             }
                             context.startActivity(Intent.createChooser(intent, "Descargar CSV"))
-                            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                            scope.launch {
                                 snackbarHostState.showSnackbar("CSV listo para compartir")
                             }
                         }) { Text("Descargar en Excel (CSV)") }
@@ -496,7 +497,7 @@ fun EstatusApp() {
                             onClick = {
                                 if (!clearArmed) {
                                     clearArmed = true
-                                    kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                                    scope.launch {
                                         snackbarHostState.showSnackbar("¿Seguro? Toca otra vez para borrar todo")
                                     }
                                 } else {
@@ -509,7 +510,7 @@ fun EstatusApp() {
                                     }
                                     state.cortinas[14]?.since = nowTs
                                     saveAndRefresh()
-                                    kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                                    scope.launch {
                                         snackbarHostState.showSnackbar("Tablero limpio")
                                     }
                                 }
@@ -574,7 +575,7 @@ fun EstatusApp() {
                             c.problem = probInput.trim()
                             saveAndRefresh()
                             selected = null
-                            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                            scope.launch {
                                 snackbarHostState.showSnackbar("Cortina $n actualizada")
                             }
                         }) { Text("Guardar nota y problema") }
