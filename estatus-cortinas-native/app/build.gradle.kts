@@ -1,7 +1,19 @@
+import java.io.File
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+}
+
+// Fixed signing keystore (base64 text in repo, decoded at build time)
+// so future APK updates install over the previous version without uninstalling.
+val keystoreB64File = rootProject.file("keystore/release.keystore.b64")
+val decodedKeystoreFile = file("${buildDir}/release.keystore")
+if (keystoreB64File.exists()) {
+    decodedKeystoreFile.parentFile.mkdirs()
+    decodedKeystoreFile.writeBytes(Base64.getDecoder().decode(keystoreB64File.readText().trim()))
 }
 
 android {
@@ -12,13 +24,27 @@ android {
         applicationId = "com.pixieyonn.estatuscortinas"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
+    }
+
+    signingConfigs {
+        create("release") {
+            storeFile = decodedKeystoreFile
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+            storeType = "PKCS12"
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
+        }
+        debug {
+            signingConfig = signingConfigs.getByName("release")
         }
     }
     compileOptions {
