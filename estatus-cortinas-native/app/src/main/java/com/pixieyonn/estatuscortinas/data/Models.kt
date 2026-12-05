@@ -22,7 +22,7 @@ data class AppState(
 )
 
 object CortinasData {
-    val CENTER = listOf(11, 12, 13, 14, 15, 16, 17, 18, 19)
+    val CENTER = listOf(11, 12, 13, 15, 16, 17, 18, 19)
     val SAMS = listOf(74, 75, 76)
     val ALL = CENTER + SAMS
     val STATUSES = listOf("retiro", "llena", "vacío", "corte de marchamos")

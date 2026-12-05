@@ -346,7 +346,7 @@ fun EstatusApp() {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                             rowItems.forEach { n ->
                                 Box(modifier = Modifier.weight(1f)) {
-                                    CortinaCard(n = n, state = state, onClick = { selected = n })
+                                    CortinaCard(n = n, state = state, version = version, onClick = { selected = n })
                                 }
                             }
                             if (rowItems.size == 1) {
@@ -366,7 +366,7 @@ fun EstatusApp() {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                             rowItems.forEach { n ->
                                 Box(modifier = Modifier.weight(1f)) {
-                                    CortinaCard(n = n, state = state, onClick = { selected = n })
+                                    CortinaCard(n = n, state = state, version = version, onClick = { selected = n })
                                 }
                             }
                             if (rowItems.size == 1) {
@@ -579,13 +579,19 @@ fun EstatusApp() {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         opts.forEach { st ->
                             val isSel = c.status == st
-                            Button(
-                                onClick = {
-                                    setStatus(n, st)
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = if (isSel) ButtonDefaults.buttonColors(containerColor = statusNeonColor(st), contentColor = statusOnColor(st)) else ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFF5F5FF))
-                            ) { Text(st) }
+                            if (isSel) {
+                                Button(
+                                    onClick = { setStatus(n, st) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = ButtonDefaults.buttonColors(containerColor = statusNeonColor(st), contentColor = statusOnColor(st))
+                                ) { Text(st) }
+                            } else {
+                                OutlinedButton(
+                                    onClick = { setStatus(n, st) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFF5F5FF))
+                                ) { Text(st) }
+                            }
                         }
                     }
                     Spacer(modifier = Modifier.height(8.dp))
@@ -628,7 +634,10 @@ fun EstatusApp() {
 }
 
 @Composable
-fun CortinaCard(n: Int, state: AppState, onClick: () -> Unit) {
+fun CortinaCard(n: Int, state: AppState, version: Int, onClick: () -> Unit) {
+    // Read version so the card recomposes when a status changes
+    @Suppress("UNUSED_VARIABLE")
+    val cardVersion = version
     val c = state.cortinas[n] ?: Cortina()
     val isProblem = c.problem.isNotEmpty()
     val pillText = when {
