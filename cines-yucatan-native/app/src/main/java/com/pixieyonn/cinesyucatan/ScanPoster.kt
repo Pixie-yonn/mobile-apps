@@ -193,6 +193,7 @@ fun ScanPosterScreen(
     var searchError by remember { mutableStateOf(false) }
     var searchErrorText by remember { mutableStateOf("") }
     var searchSeq by remember { mutableStateOf(0) }
+    var autoSearchDone by remember { mutableStateOf(false) }
     var downloading by remember { mutableStateOf(false) }
     var downloadSeq by remember { mutableStateOf(0) }
     var results by remember { mutableStateOf<List<TmdbMovie>>(emptyList()) }
@@ -203,9 +204,22 @@ fun ScanPosterScreen(
     val recognizer = remember { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
     val previewView = remember { PreviewView(context) }
 
+    fun bestLine(lines: List<String>): String {
+        return lines.maxWithOrNull(compareBy({ it.split(" ").size }, { it.length })) ?: ""
+    }
+
     fun onLinesDetected(lines: List<String>) {
         val clean = lines.map { it.trim() }.filter { it.length >= 2 }.distinct().take(8)
         if (clean != detectedLines) detectedLines = clean
+        if (clean.isNotEmpty() && !autoSearchDone && !searching && results.isEmpty()) {
+            val sig = clean.joinToString("|")
+            Handler(Looper.getMainLooper()).postDelayed({
+                if (!autoSearchDone && !searching && results.isEmpty() && detectedLines.joinToString("|") == sig) {
+                    autoSearchDone = true
+                    runSearch(bestLine(detectedLines))
+                }
+            }, 1500)
+        }
     }
 
     fun runSearch(q: String) {
@@ -230,6 +244,8 @@ fun ScanPosterScreen(
             if (list.isEmpty()) {
                 searchError = true
                 searchErrorText = "No encontré el póster. Revisa el título o agrégala con foto manual."
+            } else if (list.size == 1) {
+                pickResult(list[0])
             } else {
                 results = list
             }
