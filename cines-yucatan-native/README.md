@@ -5,6 +5,9 @@ Aplicación nativa Android en Kotlin con Jetpack Compose para encontrar cines en
 ## v1.6.1 (2026-12-05)
 - Corrección de la v1.6: faltaba el import de AndroidView (la compilación fallaba) y el mapa estaba dentro de un scroll vertical que le robaba el gesto de moverlo arriba/abajo. Ahora el mapa queda fijo arriba con todos sus gestos y solo la lista de cines hace scroll abajo.
 
+## v2.4 (2026-12-06)
+- **Mis películas (nueva pestaña):** diario personal de cine. "Agregar película" con nombre, cine (opcional) y foto del póster: "Tomar foto" con la cámara o "De galería". Las películas quedan en "Pendientes"; al tocar una se abre su detalle para marcarla "Ya la vi", ponerle de 1 a 5 estrellas y escribir cómo estuvo. La lista muestra "Pendientes" y "Ya las vi" por separado, y todo se guarda en el teléfono (movies.json y las fotos en filesDir/posters/), así que no se pierde al cerrar la app. Las fotos se guardan reducidas al mostrarlas para no gastar memoria.
+
 ## v2.3.1 (2026-12-06)
 - **Arreglo del scroll de la lista:** en la pestaña Cines (y en Ofertas) la lista crecía más que la pantalla, así que los últimos cines quedaban abajo fuera de alcance y el scroll no dejaba bajar hasta ellos. Ahora la pestaña ocupa solo el espacio que queda bajo el encabezado y la lista hace scroll hasta el último cine. De paso, el botón "Actualizar ubicación" ya no se corta y se lee completo.
 

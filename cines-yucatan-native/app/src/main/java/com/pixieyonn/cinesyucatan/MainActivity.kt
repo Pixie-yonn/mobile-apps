@@ -60,8 +60,8 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -82,6 +82,9 @@ import java.time.format.TextStyle
 import java.util.Locale
 import com.pixieyonn.cinesyucatan.data.CinesData
 import com.pixieyonn.cinesyucatan.data.Cinema
+import com.pixieyonn.cinesyucatan.data.MovieEntry
+import com.pixieyonn.cinesyucatan.data.loadMovies
+import com.pixieyonn.cinesyucatan.data.saveMovies
 import com.pixieyonn.cinesyucatan.ui.CinesTheme
 
 class MainActivity : ComponentActivity() {
@@ -204,6 +207,12 @@ fun CinesApp() {
         favorites = if (favorites.contains(id)) favorites - id else favorites + id
         prefs.edit().putStringSet("favorites", favorites).apply()
     }
+    // Diario de películas: se guarda en el teléfono (movies.json + fotos en posters/)
+    var movies by remember { mutableStateOf(loadMovies(context)) }
+    fun updateMovies(list: List<MovieEntry>) {
+        movies = list
+        saveMovies(context, list)
+    }
     val locationLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { result ->
@@ -240,16 +249,16 @@ fun CinesApp() {
             )
         }
     }
-    val tabs = listOf("Mapa", "Cines", "Ofertas")
+    val tabs = listOf("Mapa", "Cines", "Ofertas", "Mis películas")
 
     Column(modifier = Modifier.fillMaxSize().background(Color(0xFF0A050C))) {
         Column(modifier = Modifier.padding(16.dp, 16.dp, 16.dp, 8.dp)) {
             Text("Cines Yucatán", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFFF5F5FF))
             Text("Mérida · 15 cines", fontSize = 14.sp, color = Color(0xFFC2A6B8))
         }
-        TabRow(selectedTabIndex = tab, containerColor = Color(0xFF1C1218), contentColor = PinkMauve) {
+        ScrollableTabRow(selectedTabIndex = tab, containerColor = Color(0xFF1C1218), contentColor = PinkMauve, edgePadding = 0.dp) {
             tabs.forEachIndexed { i, title ->
-                Tab(selected = tab == i, onClick = { tab = i }, text = { Text(title, fontWeight = FontWeight.Bold) })
+                Tab(selected = tab == i, onClick = { tab = i }, text = { Text(title, fontWeight = FontWeight.Bold, maxLines = 1) })
             }
         }
         // La pestaña ocupa solo el espacio que queda bajo el encabezado y las
@@ -260,6 +269,7 @@ fun CinesApp() {
                 0 -> MapTab(onCinemaClick = { selected = it }, userLocation = userLocation, onShowAll = { tab = 1 }, favorites = favorites, onToggleFavorite = { toggleFavorite(it) })
                 1 -> CinesTab(onCinemaClick = { selected = it }, userLocation = userLocation, locationStatus = locationStatus, onRequestLocation = { requestLocation() }, onOpenSettings = { openAppSettings(context) }, favorites = favorites, onToggleFavorite = { toggleFavorite(it) })
                 2 -> OfertasTab(chainFilter = offerChain, onChainChange = { offerChain = it })
+                3 -> PeliculasTab(movies = movies, onMoviesChange = { updateMovies(it) })
             }
         }
     }
