@@ -78,6 +78,7 @@ data class TmdbMovie(
     val overview: String,
     val genreNames: List<String>,
     val voteAverage: Double,
+    val popularity: Double,
     val posterPath: String
 )
 
@@ -89,6 +90,16 @@ val TMDB_GENRES = mapOf(
     9648 to "Misterio", 10749 to "Romance", 878 to "Ciencia ficción",
     10770 to "Película de TV", 53 to "Suspense", 10752 to "Bélica", 37 to "Western"
 )
+
+// Rareza de colección según calificación y popularidad en TMDB
+fun rarityFor(voteAverage: Double, popularity: Double): String {
+    return when {
+        voteAverage >= 8.0 || popularity >= 200 -> "Legendaria"
+        voteAverage >= 7.0 || popularity >= 80 -> "Épica"
+        voteAverage >= 6.0 || popularity >= 30 -> "Rara"
+        else -> "Común"
+    }
+}
 
 fun searchTmdb(query: String, onResult: (List<TmdbMovie>) -> Unit) {
     Thread {
@@ -121,6 +132,7 @@ fun searchTmdb(query: String, onResult: (List<TmdbMovie>) -> Unit) {
                         overview = o.optString("overview"),
                         genreNames = genreNames,
                         voteAverage = o.optDouble("vote_average"),
+                        popularity = o.optDouble("popularity"),
                         posterPath = poster
                     )
                 )
@@ -277,7 +289,9 @@ fun ScanPosterScreen(
                             overview = overview,
                             year = movie.year,
                             genres = movie.genreNames,
-                            fact = fact
+                            fact = fact,
+                            rarity = rarityFor(movie.voteAverage, movie.popularity),
+                            shiny = (0..9).random() == 0
                         )
                     )
                 }

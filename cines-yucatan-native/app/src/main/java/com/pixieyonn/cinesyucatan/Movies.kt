@@ -9,6 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
@@ -110,13 +111,41 @@ fun groupByGenre(movies: List<MovieEntry>): List<Pair<String, List<MovieEntry>>>
         .sortedBy { it.first }
 }
 
-// Celda de la colección: solo el póster, sin texto ni botones
+// Color del marco según la rareza de la carta
+fun rarityColor(rarity: String): Color {
+    return when (rarity) {
+        "Legendaria" -> Color(0xFFFFD54F)
+        "Épica" -> Color(0xFFBA68C8)
+        "Rara" -> Color(0xFF4FC3F7)
+        else -> Color(0xFF9E9E9E)
+    }
+}
+
+// Celda de la colección: solo el póster, con marco de color por rareza
+// y etiqueta; dorado si salió brillante
 @Composable
 fun PosterCell(movie: MovieEntry, onClick: () -> Unit) {
-    PosterImage(
-        fileName = movie.posterFile,
-        modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f).clickable { onClick() }
-    )
+    val frameColor = if (movie.shiny) Color(0xFFFFD54F) else rarityColor(movie.rarity)
+    Box(
+        modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f)
+            .clip(RoundedCornerShape(12.dp))
+            .border(3.dp, frameColor, RoundedCornerShape(12.dp))
+            .clickable { onClick() }
+    ) {
+        PosterImage(fileName = movie.posterFile, modifier = Modifier.fillMaxSize())
+        if (movie.rarity.isNotBlank() || movie.shiny) {
+            Box(
+                modifier = Modifier.align(Alignment.TopStart).padding(6.dp)
+                    .background(Color(0xCC0A050C), RoundedCornerShape(999.dp))
+                    .padding(horizontal = 8.dp, vertical = 3.dp)
+            ) {
+                Text(
+                    if (movie.shiny) "✦ ${movie.rarity.ifBlank { "Brillante" }}" else movie.rarity,
+                    fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = frameColor
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -189,23 +218,27 @@ fun MovieDetailDialog(
     // se busca sola al abrir la ficha y se guarda.
     var overviewLoading by remember(movie.id) { mutableStateOf(false) }
     LaunchedEffect(movie.id) {
-        if (movie.overview.isBlank()) {
-            overviewLoading = true
+        if (movie.overview.isBlank() || movie.rarity.isBlank()) {
+            val needsOverview = movie.overview.isBlank()
+            if (needsOverview) overviewLoading = true
             searchTmdb(movie.title) { list ->
                 val first = list.firstOrNull()
                 if (first != null && first.title.equals(movie.title, ignoreCase = true)) {
-                    if (first.overview.isNotBlank()) {
-                        onUpdate(movie.copy(overview = first.overview))
-                        overviewLoading = false
-                    } else {
-                        fetchTmdbOverviewEn(first.id) { enOverview, _ ->
-                            if (enOverview.isNotBlank()) onUpdate(movie.copy(overview = enOverview))
-                            overviewLoading = false
-                        }
+                    var updated = movie
+                    if (updated.overview.isBlank() && first.overview.isNotBlank()) {
+                        updated = updated.copy(overview = first.overview)
                     }
-                } else {
-                    overviewLoading = false
-                }
+                    if (updated.rarity.isBlank()) {
+                        updated = updated.copy(rarity = rarityFor(first.voteAverage, first.popularity))
+                    }
+                    if (updated != movie) onUpdate(updated)
+                    if (updated.overview.isBlank()) {
+                        fetchTmdbOverviewEn(first.id) { enOverview, _ ->
+                            if (enOverview.isNotBlank()) onUpdate(updated.copy(overview = enOverview))
+                            if (needsOverview) overviewLoading = false
+                        }
+                    } else if (needsOverview) overviewLoading = false
+                } else if (needsOverview) overviewLoading = false
             }
         }
     }
@@ -240,6 +273,12 @@ fun MovieDetailDialog(
                             }
                         }
                     }
+                }
+                if (movie.rarity.isNotBlank()) {
+                    Text("Rareza: ${movie.rarity}", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = rarityColor(movie.rarity))
+                }
+                if (movie.shiny) {
+                    Text("✦ Carta brillante", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFD54F))
                 }
                 if (movie.overview.isNotBlank()) {
                     Text("Sinopsis", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFFC2A6B8))
@@ -414,7 +453,8 @@ fun PeliculasTab(movies: List<MovieEntry>, onMoviesChange: (List<MovieEntry>) ->
                     watched = false,
                     rating = 0,
                     note = "",
-                    addedAt = System.currentTimeMillis()
+                    addedAt = System.currentTimeMillis(),
+                    shiny = (0..9).random() == 0
                 )
                 onMoviesChange(movies + entry)
                 newPhoto = null

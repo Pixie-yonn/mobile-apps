@@ -5,8 +5,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
-// Diario personal de películas: lo que quiero ver y lo que ya vi,
-// con foto del póster, calificación y comentario. Se guarda en el teléfono.
+// Colección personal de películas: pósters con su rareza,
+// guardados en el teléfono.
 data class MovieEntry(
     val id: String,
     val title: String,
@@ -20,7 +20,10 @@ data class MovieEntry(
     val overview: String = "",
     val year: String = "",
     val genres: List<String> = emptyList(),
-    val fact: String = ""
+    val fact: String = "",
+    // Colección: rareza (Común, Rara, Épica, Legendaria) y si salió brillante
+    val rarity: String = "",
+    val shiny: Boolean = false
 )
 
 fun postersDir(context: Context): File {
@@ -53,7 +56,9 @@ fun loadMovies(context: Context): List<MovieEntry> {
                 overview = o.optString("overview"),
                 year = o.optString("year"),
                 genres = genreList,
-                fact = o.optString("fact")
+                fact = o.optString("fact"),
+                rarity = o.optString("rarity"),
+                shiny = o.optBoolean("shiny")
             )
         }.filter { it.id.isNotBlank() && it.title.isNotBlank() }
     } catch (e: Exception) {
@@ -79,6 +84,8 @@ fun saveMovies(context: Context, movies: List<MovieEntry>) {
                     put("year", m.year)
                     put("genres", JSONArray(m.genres))
                     put("fact", m.fact)
+                    put("rarity", m.rarity)
+                    put("shiny", m.shiny)
                 }
             )
         }
