@@ -5,6 +5,9 @@ Aplicación nativa Android en Kotlin con Jetpack Compose para encontrar cines en
 ## v1.6.1 (2026-12-05)
 - Corrección de la v1.6: faltaba el import de AndroidView (la compilación fallaba) y el mapa estaba dentro de un scroll vertical que le robaba el gesto de moverlo arriba/abajo. Ahora el mapa queda fijo arriba con todos sus gestos y solo la lista de cines hace scroll abajo.
 
+## v2.6.1 (2026-12-06)
+- Arreglo del build: las corridas #19 (v2.5) y #20 (v2.6) fallaban porque la dependencia de ML Kit estaba mal escrita como `text-recognition-latin`, que no existe. La correcta para reconocer texto en latín es `com.google.mlkit:text-recognition:16.0.0` (verificado en Maven Central y en la documentación de ML Kit). Sin cambios visibles.
+
 ## v2.6 (2026-12-06)
 - **Mis películas ahora es una colección por género:** al agregar una película desde Escanear póster, TMDB trae también su sinopsis, año, géneros y un dato interesante (la frase oficial de la película, o su calificación en TMDB si no tiene). Esos datos solo se ven al tocar la película (en su detalle), no en la tarjeta. La lista se organiza en secciones por género (Acción, Comedia, Terror…) dentro de Pendientes y de Ya las vi, y cada tarjeta muestra sus géneros. Las películas agregadas a mano (sin TMDB) simplemente no tienen esos datos.
 
