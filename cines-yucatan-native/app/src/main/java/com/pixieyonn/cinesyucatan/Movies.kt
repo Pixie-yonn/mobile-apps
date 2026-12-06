@@ -13,6 +13,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -38,6 +40,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -172,6 +175,7 @@ fun AddMovieDialog(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MovieDetailDialog(
     movie: MovieEntry,
@@ -181,6 +185,30 @@ fun MovieDetailDialog(
     onDelete: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    // Si la película no tiene sinopsis guardada (TMDB no tenía en español),
+    // se busca sola al abrir la ficha y se guarda.
+    var overviewLoading by remember(movie.id) { mutableStateOf(false) }
+    LaunchedEffect(movie.id) {
+        if (movie.overview.isBlank()) {
+            overviewLoading = true
+            searchTmdb(movie.title) { list ->
+                val first = list.firstOrNull()
+                if (first != null && first.title.equals(movie.title, ignoreCase = true)) {
+                    if (first.overview.isNotBlank()) {
+                        onUpdate(movie.copy(overview = first.overview))
+                        overviewLoading = false
+                    } else {
+                        fetchTmdbOverviewEn(first.id) { enOverview, _ ->
+                            if (enOverview.isNotBlank()) onUpdate(movie.copy(overview = enOverview))
+                            overviewLoading = false
+                        }
+                    }
+                } else {
+                    overviewLoading = false
+                }
+            }
+        }
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(movie.title) },
@@ -205,7 +233,7 @@ fun MovieDetailDialog(
                     Text("Año: ${movie.year}", fontSize = 14.sp, color = Color(0xFFE8E8FF), fontWeight = FontWeight.SemiBold)
                 }
                 if (movie.genres.isNotEmpty()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         movie.genres.forEach { g ->
                             Box(modifier = Modifier.background(Color(0xFF2A1A24), RoundedCornerShape(999.dp)).padding(horizontal = 9.dp, vertical = 3.dp)) {
                                 Text(g, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = PinkMauve)
@@ -216,6 +244,9 @@ fun MovieDetailDialog(
                 if (movie.overview.isNotBlank()) {
                     Text("Sinopsis", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFFC2A6B8))
                     Text(movie.overview, fontSize = 14.sp, color = Color(0xFFE8E8FF))
+                } else if (overviewLoading) {
+                    Text("Sinopsis", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFFC2A6B8))
+                    Text("Buscando sinopsis…", fontSize = 14.sp, color = Color(0xFFC2A6B8))
                 }
                 if (movie.fact.isNotBlank()) {
                     Text("Dato curioso", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFFC2A6B8))

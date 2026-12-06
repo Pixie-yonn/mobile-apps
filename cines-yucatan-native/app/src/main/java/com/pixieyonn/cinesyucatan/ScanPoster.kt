@@ -133,6 +133,26 @@ fun searchTmdb(query: String, onResult: (List<TmdbMovie>) -> Unit) {
     }.start()
 }
 
+// Trae la sinopsis y la frase de una película en inglés, por su id de TMDB.
+// Sirve para completar películas ya guardadas que no tenían sinopsis en español.
+fun fetchTmdbOverviewEn(id: Int, onDone: (String, String) -> Unit) {
+    Thread {
+        var overview = ""
+        var tagline = ""
+        try {
+            val url = URL("https://api.themoviedb.org/3/movie/$id?api_key=$TMDB_API_KEY&language=en-US")
+            val conn = url.openConnection() as HttpURLConnection
+            conn.connectTimeout = 10000
+            conn.readTimeout = 10000
+            val obj = JSONObject(conn.inputStream.bufferedReader().readText())
+            overview = obj.optString("overview").trim()
+            tagline = obj.optString("tagline").trim()
+        } catch (e: Exception) {
+        }
+        Handler(Looper.getMainLooper()).post { onDone(overview, tagline) }
+    }.start()
+}
+
 fun downloadTmdbPoster(context: Context, posterPath: String, onDone: (File?) -> Unit) {
     Thread {
         try {
@@ -212,16 +232,31 @@ fun ScanPosterScreen(
             if (downloading && downloadSeq == myDownloadSeq) downloading = false
         }, 25000)
         Thread {
-            // Dato interesante: la frase (tagline) oficial de la película.
-            // Si no tiene, se usa su calificación en TMDB.
+            // Sinopsis y dato curioso: la frase (tagline) oficial de la película.
+            // Si TMDB no tiene sinopsis en español, se busca en inglés.
             var fact = ""
+            var overview = movie.overview
             try {
                 val url = URL("https://api.themoviedb.org/3/movie/${movie.id}?api_key=$TMDB_API_KEY&language=es-MX")
                 val conn = url.openConnection() as HttpURLConnection
                 conn.connectTimeout = 10000
                 conn.readTimeout = 10000
-                fact = JSONObject(conn.inputStream.bufferedReader().readText()).optString("tagline").trim()
+                val obj = JSONObject(conn.inputStream.bufferedReader().readText())
+                fact = obj.optString("tagline").trim()
+                if (overview.isBlank()) overview = obj.optString("overview").trim()
             } catch (e: Exception) {
+            }
+            if (overview.isBlank() || fact.isBlank()) {
+                try {
+                    val url = URL("https://api.themoviedb.org/3/movie/${movie.id}?api_key=$TMDB_API_KEY&language=en-US")
+                    val conn = url.openConnection() as HttpURLConnection
+                    conn.connectTimeout = 10000
+                    conn.readTimeout = 10000
+                    val obj = JSONObject(conn.inputStream.bufferedReader().readText())
+                    if (overview.isBlank()) overview = obj.optString("overview").trim()
+                    if (fact.isBlank()) fact = obj.optString("tagline").trim()
+                } catch (e: Exception) {
+                }
             }
             if (fact.isBlank() && movie.voteAverage > 0) {
                 fact = "Calificación en TMDB: ${"%.1f".format(movie.voteAverage)}/10"
@@ -239,7 +274,7 @@ fun ScanPosterScreen(
                             rating = 0,
                             note = "",
                             addedAt = System.currentTimeMillis(),
-                            overview = movie.overview,
+                            overview = overview,
                             year = movie.year,
                             genres = movie.genreNames,
                             fact = fact
