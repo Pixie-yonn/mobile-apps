@@ -176,10 +176,19 @@ fun MapTab(onCinemaClick: (Cinema) -> Unit) {
                         WebView(ctx).apply {
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
+                            settings.databaseEnabled = true
                             settings.allowFileAccess = true
+                            settings.allowFileAccessFromFileURLs = true
+                            settings.allowUniversalAccessFromFileURLs = true
+                            settings.cacheMode = WebSettings.LOAD_DEFAULT
                             settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
                             webChromeClient = WebChromeClient()
-                            webViewClient = WebViewClient()
+                            webViewClient = object : WebViewClient() {
+                                override fun onPageFinished(view: WebView, url: String) {
+                                    super.onPageFinished(view, url)
+                                    view.evaluateJavascript("if (typeof map !== 'undefined') { map.invalidateSize(); }", null)
+                                }
+                            }
                             setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
                             loadUrl("file:///android_asset/map.html")
                         }
