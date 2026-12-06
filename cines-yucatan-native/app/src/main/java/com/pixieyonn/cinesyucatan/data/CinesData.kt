@@ -1,5 +1,7 @@
 package com.pixieyonn.cinesyucatan.data
 
+import java.time.DayOfWeek
+
 data class Cinema(
     val id: String,
     val name: String,
@@ -20,7 +22,9 @@ data class Offer(
     val chain: String,
     val title: String,
     val detail: String,
-    val validity: String
+    val validity: String,
+    // Días de la semana en que aplica. Vacío = aplica cualquier día.
+    val days: Set<DayOfWeek> = emptySet()
 )
 
 object CinesData {
@@ -48,12 +52,12 @@ object CinesData {
     )
 
     val OFFERS = listOf(
-        Offer("Cinépolis", "Martes 2x1", "Boletos al 2x1 todos los martes con Club Cinépolis, en todos los formatos.", "Todos los martes · con Club Cinépolis"),
-        Offer("Cinépolis", "Combo Lunes", "2 boletos + palomitas jumbo + 2 refrescos jumbo con Club Cinépolis. El precio varía por cine, verificar en taquilla.", "Todos los lunes · con Club Cinépolis"),
+        Offer("Cinépolis", "Martes 2x1", "Boletos al 2x1 todos los martes con Club Cinépolis, en todos los formatos.", "Todos los martes · con Club Cinépolis", setOf(DayOfWeek.TUESDAY)),
+        Offer("Cinépolis", "Combo Lunes", "2 boletos + palomitas jumbo + 2 refrescos jumbo con Club Cinépolis. El precio varía por cine, verificar en taquilla.", "Todos los lunes · con Club Cinépolis", setOf(DayOfWeek.MONDAY)),
         Offer("Cinépolis", "2x1 con Mastercard", "Boletos 2x1 pagando con Mastercard en la web o app de Cinépolis, según la promoción vigente.", "Según vigencia · web/app"),
-        Offer("Cinemex", "Martes 2x1", "Boletos al 2x1 todos los martes con Cinemex Loop.", "Todos los martes · con Cinemex Loop"),
-        Offer("Cinemex", "Lunes de combo", "Combo a precio preferencial los lunes con Cinemex Loop: 2 boletos + palomitas grandes + 2 refrescos grandes en salas tradicionales.", "Todos los lunes · con Cinemex Loop"),
-        Offer("Cinemex", "Jueves de combo", "Combo de estreno a precio preferencial los jueves con Cinemex Loop.", "Todos los jueves · con Cinemex Loop"),
+        Offer("Cinemex", "Martes 2x1", "Boletos al 2x1 todos los martes con Cinemex Loop.", "Todos los martes · con Cinemex Loop", setOf(DayOfWeek.TUESDAY)),
+        Offer("Cinemex", "Lunes de combo", "Combo a precio preferencial los lunes con Cinemex Loop: 2 boletos + palomitas grandes + 2 refrescos grandes en salas tradicionales.", "Todos los lunes · con Cinemex Loop", setOf(DayOfWeek.MONDAY)),
+        Offer("Cinemex", "Jueves de combo", "Combo de estreno a precio preferencial los jueves con Cinemex Loop.", "Todos los jueves · con Cinemex Loop", setOf(DayOfWeek.THURSDAY)),
         Offer("Cinemex", "Refill a precio especial", "Refill de palomitas y/o refresco a precio especial para miembros Cinemex Loop.", "Con Cinemex Loop"),
         Offer("Cinemex", "2x1 con Visa", "Boletos 2x1 en canales digitales de Cinemex (web/app) pagando con Visa. No aplica en IMAX, 3D ni 4D.", "Vigente al 31 dic 2026 · web/app")
     )

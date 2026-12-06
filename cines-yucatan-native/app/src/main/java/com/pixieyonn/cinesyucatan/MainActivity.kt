@@ -38,6 +38,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -55,6 +56,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -75,6 +77,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import java.time.LocalDate
+import java.time.format.TextStyle
+import java.util.Locale
 import com.pixieyonn.cinesyucatan.data.CinesData
 import com.pixieyonn.cinesyucatan.data.Cinema
 import com.pixieyonn.cinesyucatan.ui.CinesTheme
@@ -192,6 +197,13 @@ fun CinesApp() {
     var offerChain by remember { mutableStateOf("Todos") }
     var userLocation by remember { mutableStateOf<GeoPoint?>(null) }
     var locationStatus by remember { mutableStateOf("") }
+    // Cines favoritos, guardados en el teléfono para que no se pierdan al cerrar la app
+    val prefs = context.getSharedPreferences("cines_prefs", Context.MODE_PRIVATE)
+    var favorites by remember { mutableStateOf(prefs.getStringSet("favorites", emptySet())?.toSet() ?: emptySet()) }
+    fun toggleFavorite(id: String) {
+        favorites = if (favorites.contains(id)) favorites - id else favorites + id
+        prefs.edit().putStringSet("favorites", favorites).apply()
+    }
     val locationLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { result ->
@@ -241,8 +253,8 @@ fun CinesApp() {
             }
         }
         when (tab) {
-            0 -> MapTab(onCinemaClick = { selected = it }, userLocation = userLocation, onShowAll = { tab = 1 })
-            1 -> CinesTab(onCinemaClick = { selected = it }, userLocation = userLocation, locationStatus = locationStatus, onRequestLocation = { requestLocation() }, onOpenSettings = { openAppSettings(context) })
+            0 -> MapTab(onCinemaClick = { selected = it }, userLocation = userLocation, onShowAll = { tab = 1 }, favorites = favorites, onToggleFavorite = { toggleFavorite(it) })
+            1 -> CinesTab(onCinemaClick = { selected = it }, userLocation = userLocation, locationStatus = locationStatus, onRequestLocation = { requestLocation() }, onOpenSettings = { openAppSettings(context) }, favorites = favorites, onToggleFavorite = { toggleFavorite(it) })
             2 -> OfertasTab(chainFilter = offerChain, onChainChange = { offerChain = it })
         }
     }
@@ -271,6 +283,16 @@ fun CinesApp() {
                     Text("Para ver qué película quieres ver, sus horarios y comprar tus boletos, la app te lleva a la página oficial de ese cine.", fontSize = 13.sp, color = MaterialTheme.colorScheme.secondary)
                     Spacer(modifier = Modifier.height(12.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        OutlinedButton(
+                            onClick = { toggleFavorite(c.id) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                if (favorites.contains(c.id)) "★ Quitar de favoritos" else "☆ Guardar en favoritos",
+                                fontWeight = FontWeight.Bold,
+                                color = if (favorites.contains(c.id)) Color(0xFFFFD54F) else PinkMauve
+                            )
+                        }
                         Button(
                             onClick = { openUrl(context, c.ticketUrl) },
                             modifier = Modifier.fillMaxWidth(),
@@ -296,7 +318,7 @@ fun CinesApp() {
 }
 
 @Composable
-fun MapTab(onCinemaClick: (Cinema) -> Unit, userLocation: GeoPoint? = null, onShowAll: () -> Unit = {}) {
+fun MapTab(onCinemaClick: (Cinema) -> Unit, userLocation: GeoPoint? = null, onShowAll: () -> Unit = {}, favorites: Set<String> = emptySet(), onToggleFavorite: (String) -> Unit = {}) {
     val context = LocalContext.current
     var mapVisible by remember { mutableStateOf(true) }
     // El mapa queda fijo arriba, fuera de cualquier scroll, para que osmdroid
@@ -347,7 +369,7 @@ fun MapTab(onCinemaClick: (Cinema) -> Unit, userLocation: GeoPoint? = null, onSh
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             items(CinesData.CINEMAS) { c ->
-                CinemaRow(c = c, onClick = { onCinemaClick(c) }, distanceKm = userLocation?.let { distanceKm(it, c) })
+                CinemaRow(c = c, onClick = { onCinemaClick(c) }, distanceKm = userLocation?.let { distanceKm(it, c) }, isFavorite = favorites.contains(c.id), onToggleFavorite = { onToggleFavorite(c.id) })
             }
             item {
                 Button(onClick = { openUrl(context, "https://www.google.com/maps/search/?api=1&query=cines+Merida+Yucatan") }, modifier = Modifier.fillMaxWidth()) { Text("Ver todos en Google Maps") }
@@ -463,15 +485,19 @@ fun CinesTab(
     userLocation: GeoPoint? = null,
     locationStatus: String = "",
     onRequestLocation: () -> Unit = {},
-    onOpenSettings: () -> Unit = {}
+    onOpenSettings: () -> Unit = {},
+    favorites: Set<String> = emptySet(),
+    onToggleFavorite: (String) -> Unit = {}
 ) {
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("Todos") }
     var formatFilter by remember { mutableStateOf("Todos") }
     var sortByDistance by remember { mutableStateOf(false) }
+    var onlyFavorites by remember { mutableStateOf(false) }
     val base = CinesData.CINEMAS.filter { c ->
         (filter == "Todos" || c.chain == filter) &&
             (formatFilter == "Todos" || c.formats.contains(formatFilter)) &&
+            (!onlyFavorites || favorites.contains(c.id)) &&
             (query.isBlank() || c.name.contains(query, ignoreCase = true) || c.address.contains(query, ignoreCase = true))
     }
     val filtered = if (sortByDistance && userLocation != null) {
@@ -492,6 +518,12 @@ fun CinesTab(
             listOf("Todos", "Cinépolis", "Cinemex", "Otros").forEach { f ->
                 FilterChip(selected = filter == f, onClick = { filter = f }, label = { Text(f) })
             }
+            FilterChip(
+                selected = onlyFavorites,
+                onClick = { onlyFavorites = !onlyFavorites },
+                label = { Text("★ Favoritos") },
+                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Color(0xFFFFD54F), selectedLabelColor = Color(0xFF0A050C))
+            )
         }
         Spacer(modifier = Modifier.height(10.dp))
         Text("Formato", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFFC2A6B8))
@@ -541,15 +573,20 @@ fun CinesTab(
         )
         Spacer(modifier = Modifier.height(8.dp))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (onlyFavorites && filtered.isEmpty()) {
+                item {
+                    Text("Aún no tienes favoritos. Toca la estrella ☆ de un cine para guardarlo aquí.", fontSize = 14.sp, color = Color(0xFFC2A6B8))
+                }
+            }
             items(filtered) { c ->
-                CinemaRow(c = c, onClick = { onCinemaClick(c) }, distanceKm = userLocation?.let { distanceKm(it, c) })
+                CinemaRow(c = c, onClick = { onCinemaClick(c) }, distanceKm = userLocation?.let { distanceKm(it, c) }, isFavorite = favorites.contains(c.id), onToggleFavorite = { onToggleFavorite(c.id) })
             }
         }
     }
 }
 
 @Composable
-fun CinemaRow(c: Cinema, onClick: () -> Unit, distanceKm: Double? = null) {
+fun CinemaRow(c: Cinema, onClick: () -> Unit, distanceKm: Double? = null, isFavorite: Boolean = false, onToggleFavorite: (() -> Unit)? = null) {
     Card(
         modifier = Modifier.fillMaxWidth().clickable { onClick() },
         shape = RoundedCornerShape(18.dp),
@@ -557,7 +594,21 @@ fun CinemaRow(c: Cinema, onClick: () -> Unit, distanceKm: Double? = null) {
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(c.name, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF5F5FF), modifier = Modifier.fillMaxWidth())
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(c.name, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF5F5FF), modifier = Modifier.weight(1f))
+                if (onToggleFavorite != null) {
+                    TextButton(
+                        onClick = { onToggleFavorite() },
+                        contentPadding = PaddingValues(4.dp)
+                    ) {
+                        Text(
+                            if (isFavorite) "★" else "☆",
+                            fontSize = 24.sp,
+                            color = if (isFavorite) Color(0xFFFFD54F) else Color(0xFFC2A6B8)
+                        )
+                    }
+                }
+            }
             Box(modifier = Modifier.background(chainColor(c.chain), RoundedCornerShape(999.dp)).padding(horizontal = 10.dp, vertical = 3.dp)) {
                 Text(c.chain, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF0A050C))
             }
@@ -584,6 +635,15 @@ fun CinemaRow(c: Cinema, onClick: () -> Unit, distanceKm: Double? = null) {
 fun OfertasTab(chainFilter: String, onChainChange: (String) -> Unit) {
     val context = LocalContext.current
     val filtered = if (chainFilter == "Todos") CinesData.OFFERS else CinesData.OFFERS.filter { it.chain == chainFilter }
+    // Ofertas de hoy: las del día de la semana van primero, luego las vigentes siempre
+    val today = LocalDate.now()
+    val todayName = today.dayOfWeek.getDisplayName(TextStyle.FULL, Locale("es", "MX"))
+    val todayOffers = filtered
+        .filter { o -> o.days.isEmpty() || o.days.contains(today.dayOfWeek) }
+        .sortedWith(compareBy({ it.days.isEmpty() }, { it.title }))
+    val otherOffers = filtered
+        .filter { o -> o.days.isNotEmpty() && !o.days.contains(today.dayOfWeek) }
+        .sortedBy { it.days.first().value }
     Column(modifier = Modifier.fillMaxSize().padding(14.dp)) {
         Text("Ofertas generales, verificar vigencia y condiciones en taquilla o en la página oficial. Los precios varían por cine y formato.", fontSize = 13.sp, color = Color(0xFFC2A6B8))
         Spacer(modifier = Modifier.height(10.dp))
@@ -594,7 +654,43 @@ fun OfertasTab(chainFilter: String, onChainChange: (String) -> Unit) {
         }
         Spacer(modifier = Modifier.height(10.dp))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(filtered) { o ->
+            item {
+                Text(
+                    "Ofertas de hoy · ${todayName.replaceFirstChar { it.uppercase() }}",
+                    fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF5F5FF)
+                )
+            }
+            if (todayOffers.isEmpty()) {
+                item { Text("Hoy no hay ofertas de día para esta cadena.", fontSize = 14.sp, color = Color(0xFFC2A6B8)) }
+            }
+            items(todayOffers) { o ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1C1218))
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(o.chain, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = chainColor(o.chain))
+                            Box(modifier = Modifier.background(Color(0xFFFFD54F), RoundedCornerShape(999.dp)).padding(horizontal = 9.dp, vertical = 3.dp)) {
+                                Text("HOY", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF0A050C))
+                            }
+                        }
+                        Text(o.title, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF5F5FF))
+                        Text(o.detail, fontSize = 14.sp, color = Color(0xFFE8E8FF))
+                        Text(o.validity, fontSize = 12.sp, color = Color(0xFFC2A6B8), fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+            if (otherOffers.isNotEmpty()) {
+                item {
+                    Text(
+                        "Otras ofertas de la semana",
+                        fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF5F5FF)
+                    )
+                }
+            }
+            items(otherOffers) { o ->
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(18.dp),

@@ -5,6 +5,10 @@ Aplicación nativa Android en Kotlin con Jetpack Compose para encontrar cines en
 ## v1.6.1 (2026-12-05)
 - Corrección de la v1.6: faltaba el import de AndroidView (la compilación fallaba) y el mapa estaba dentro de un scroll vertical que le robaba el gesto de moverlo arriba/abajo. Ahora el mapa queda fijo arriba con todos sus gestos y solo la lista de cines hace scroll abajo.
 
+## v2.3 (2026-12-06)
+- **Ofertas de hoy:** la pestaña Ofertas ahora pone arriba lo que aplica hoy según el día de la semana, con distintivo HOY (los 2x1 y combos de lunes, martes y jueves salen primero en su día; las ofertas vigentes siempre también aparecen arriba). El resto de la semana queda abajo en "Otras ofertas de la semana".
+- **Cines favoritos:** cada tarjeta de cine tiene una estrella ☆/★ para guardarlo; el detalle también tiene el botón "Guardar en favoritos". Los favoritos se guardan en el teléfono (no se pierden al cerrar la app) y el chip "★ Favoritos" filtra la lista para ver solo los tuyos.
+
 ## v2.2 (2026-12-06)
 - "Ver cartelera y comprar boletos" ahora abre la cartelera ya con ese cine seleccionado: Cinépolis usa el enlace cinepolis.com/mx?cinema=<slug> (verificado en el navegador: preselecciona el cine y muestra su chip; la ruta vieja /cartelera/merida/<slug> NO lo hace y lleva a la cartelera general). Slugs verificados con el navegador: Sendero y Plaza Las Américas; los demás siguen el mismo patrón (Kukulcán visto en el propio enlace de Cinépolis). Cinemex Itzaes ahora tiene su URL directa https://cinemex.com/cine/397/itzaes (verificada). Rex sigue con la cartelera general de Cinemex porque Rex ya no aparece en la lista de cines de Mérida de cinemex.com. Ojo: si en la página de Cinépolis ya habías guardado otro cine antes, la página conserva ese y no el del enlace; hay que quitarlo con la X del chip "Cines" y volver a abrir desde la app.
 
