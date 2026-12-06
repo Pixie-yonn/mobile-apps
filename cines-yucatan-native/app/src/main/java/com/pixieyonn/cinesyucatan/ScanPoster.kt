@@ -204,54 +204,6 @@ fun ScanPosterScreen(
     val recognizer = remember { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
     val previewView = remember { PreviewView(context) }
 
-    fun bestLine(lines: List<String>): String {
-        return lines.maxWithOrNull(compareBy({ it.split(" ").size }, { it.length })) ?: ""
-    }
-
-    fun onLinesDetected(lines: List<String>) {
-        val clean = lines.map { it.trim() }.filter { it.length >= 2 }.distinct().take(8)
-        if (clean != detectedLines) detectedLines = clean
-        if (clean.isNotEmpty() && !autoSearchDone && !searching && results.isEmpty()) {
-            val sig = clean.joinToString("|")
-            Handler(Looper.getMainLooper()).postDelayed({
-                if (!autoSearchDone && !searching && results.isEmpty() && detectedLines.joinToString("|") == sig) {
-                    autoSearchDone = true
-                    runSearch(bestLine(detectedLines))
-                }
-            }, 1500)
-        }
-    }
-
-    fun runSearch(q: String) {
-        val clean = q.trim()
-        if (clean.isEmpty()) return
-        searchSeq += 1
-        val mySeq = searchSeq
-        searching = true
-        searchError = false
-        searchErrorText = ""
-        results = emptyList()
-        Handler(Looper.getMainLooper()).postDelayed({
-            if (searching && searchSeq == mySeq) {
-                searching = false
-                searchError = true
-                searchErrorText = "No pude conectar, revisa tu internet e inténtalo de nuevo."
-            }
-        }, 20000)
-        searchTmdb(clean) { list ->
-            if (searchSeq != mySeq) return@searchTmdb
-            searching = false
-            if (list.isEmpty()) {
-                searchError = true
-                searchErrorText = "No encontré el póster. Revisa el título o agrégala con foto manual."
-            } else if (list.size == 1) {
-                pickResult(list[0])
-            } else {
-                results = list
-            }
-        }
-    }
-
     fun pickResult(movie: TmdbMovie) {
         downloadSeq += 1
         val myDownloadSeq = downloadSeq
@@ -296,6 +248,54 @@ fun ScanPosterScreen(
                 }
             }
         }.start()
+    }
+
+    fun runSearch(q: String) {
+        val clean = q.trim()
+        if (clean.isEmpty()) return
+        searchSeq += 1
+        val mySeq = searchSeq
+        searching = true
+        searchError = false
+        searchErrorText = ""
+        results = emptyList()
+        Handler(Looper.getMainLooper()).postDelayed({
+            if (searching && searchSeq == mySeq) {
+                searching = false
+                searchError = true
+                searchErrorText = "No pude conectar, revisa tu internet e inténtalo de nuevo."
+            }
+        }, 20000)
+        searchTmdb(clean) { list ->
+            if (searchSeq != mySeq) return@searchTmdb
+            searching = false
+            if (list.isEmpty()) {
+                searchError = true
+                searchErrorText = "No encontré el póster. Revisa el título o agrégala con foto manual."
+            } else if (list.size == 1) {
+                pickResult(list[0])
+            } else {
+                results = list
+            }
+        }
+    }
+
+    fun bestLine(lines: List<String>): String {
+        return lines.maxWithOrNull(compareBy({ it.split(" ").size }, { it.length })) ?: ""
+    }
+
+    fun onLinesDetected(lines: List<String>) {
+        val clean = lines.map { it.trim() }.filter { it.length >= 2 }.distinct().take(8)
+        if (clean != detectedLines) detectedLines = clean
+        if (clean.isNotEmpty() && !autoSearchDone && !searching && results.isEmpty()) {
+            val sig = clean.joinToString("|")
+            Handler(Looper.getMainLooper()).postDelayed({
+                if (!autoSearchDone && !searching && results.isEmpty() && detectedLines.joinToString("|") == sig) {
+                    autoSearchDone = true
+                    runSearch(bestLine(detectedLines))
+                }
+            }, 1500)
+        }
     }
 
     LaunchedEffect(Unit) {
