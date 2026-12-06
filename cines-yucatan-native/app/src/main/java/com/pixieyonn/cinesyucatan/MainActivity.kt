@@ -252,10 +252,15 @@ fun CinesApp() {
                 Tab(selected = tab == i, onClick = { tab = i }, text = { Text(title, fontWeight = FontWeight.Bold) })
             }
         }
-        when (tab) {
-            0 -> MapTab(onCinemaClick = { selected = it }, userLocation = userLocation, onShowAll = { tab = 1 }, favorites = favorites, onToggleFavorite = { toggleFavorite(it) })
-            1 -> CinesTab(onCinemaClick = { selected = it }, userLocation = userLocation, locationStatus = locationStatus, onRequestLocation = { requestLocation() }, onOpenSettings = { openAppSettings(context) }, favorites = favorites, onToggleFavorite = { toggleFavorite(it) })
-            2 -> OfertasTab(chainFilter = offerChain, onChainChange = { offerChain = it })
+        // La pestaña ocupa solo el espacio que queda bajo el encabezado y las
+        // pestañas; sin este peso la lista crecía más que la pantalla y los
+        // últimos cines quedaban fuera de alcance del scroll.
+        Box(modifier = Modifier.weight(1f)) {
+            when (tab) {
+                0 -> MapTab(onCinemaClick = { selected = it }, userLocation = userLocation, onShowAll = { tab = 1 }, favorites = favorites, onToggleFavorite = { toggleFavorite(it) })
+                1 -> CinesTab(onCinemaClick = { selected = it }, userLocation = userLocation, locationStatus = locationStatus, onRequestLocation = { requestLocation() }, onOpenSettings = { openAppSettings(context) }, favorites = favorites, onToggleFavorite = { toggleFavorite(it) })
+                2 -> OfertasTab(chainFilter = offerChain, onChainChange = { offerChain = it })
+            }
         }
     }
 
@@ -549,11 +554,11 @@ fun CinesTab(
                     containerColor = if (sortByDistance) PinkMauve else Color(0xFF1C1218),
                     contentColor = if (sortByDistance) Color(0xFF0A050C) else PinkMauve
                 )
-            ) { Text("Cerca de mí", maxLines = 1) }
+            ) { Text("Cerca de mí", maxLines = 1, fontSize = 13.sp) }
             OutlinedButton(
                 onClick = { onRequestLocation() },
                 modifier = Modifier.weight(1f)
-            ) { Text("Actualizar ubicación", maxLines = 1) }
+            ) { Text("Actualizar ubicación", maxLines = 1, fontSize = 13.sp) }
         }
         if (locationStatus.isNotBlank()) {
             Spacer(modifier = Modifier.height(8.dp))
@@ -572,7 +577,7 @@ fun CinesTab(
             fontWeight = FontWeight.Bold, color = Color(0xFFC2A6B8)
         )
         Spacer(modifier = Modifier.height(8.dp))
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (onlyFavorites && filtered.isEmpty()) {
                 item {
                     Text("Aún no tienes favoritos. Toca la estrella ☆ de un cine para guardarlo aquí.", fontSize = 14.sp, color = Color(0xFFC2A6B8))
@@ -653,7 +658,7 @@ fun OfertasTab(chainFilter: String, onChainChange: (String) -> Unit) {
             }
         }
         Spacer(modifier = Modifier.height(10.dp))
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
                 Text(
                     "Ofertas de hoy · ${todayName.replaceFirstChar { it.uppercase() }}",

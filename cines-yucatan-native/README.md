@@ -5,6 +5,9 @@ Aplicación nativa Android en Kotlin con Jetpack Compose para encontrar cines en
 ## v1.6.1 (2026-12-05)
 - Corrección de la v1.6: faltaba el import de AndroidView (la compilación fallaba) y el mapa estaba dentro de un scroll vertical que le robaba el gesto de moverlo arriba/abajo. Ahora el mapa queda fijo arriba con todos sus gestos y solo la lista de cines hace scroll abajo.
 
+## v2.3.1 (2026-12-06)
+- **Arreglo del scroll de la lista:** en la pestaña Cines (y en Ofertas) la lista crecía más que la pantalla, así que los últimos cines quedaban abajo fuera de alcance y el scroll no dejaba bajar hasta ellos. Ahora la pestaña ocupa solo el espacio que queda bajo el encabezado y la lista hace scroll hasta el último cine. De paso, el botón "Actualizar ubicación" ya no se corta y se lee completo.
+
 ## v2.3 (2026-12-06)
 - **Ofertas de hoy:** la pestaña Ofertas ahora pone arriba lo que aplica hoy según el día de la semana, con distintivo HOY (los 2x1 y combos de lunes, martes y jueves salen primero en su día; las ofertas vigentes siempre también aparecen arriba). El resto de la semana queda abajo en "Otras ofertas de la semana".
 - **Cines favoritos:** cada tarjeta de cine tiene una estrella ☆/★ para guardarlo; el detalle también tiene el botón "Guardar en favoritos". Los favoritos se guardan en el teléfono (no se pierden al cerrar la app) y el chip "★ Favoritos" filtra la lista para ver solo los tuyos.
