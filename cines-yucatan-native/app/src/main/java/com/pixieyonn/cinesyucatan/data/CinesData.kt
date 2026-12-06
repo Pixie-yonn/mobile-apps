@@ -30,18 +30,18 @@ object CinesData {
     val FORMATS = listOf("VIP", "Platino", "3D", "4DX")
 
     val CINEMAS = listOf(
-        Cinema("altabrisa", "Cinépolis Altabrisa", "Cinépolis", "Calle 7 núm. 45, Col. Maya, 97134", 21.01877, -89.58501, 10, "https://cinepolis.com/cartelera/merida/cinepolis-vip-merida-altabrisa", formats = listOf("VIP", "3D")),
-        Cinema("las-americas", "Cinépolis Las Américas", "Cinépolis", "Calle 21 núm. 331 x 50 y 52, Plaza Las Américas, Col. Miguel Hidalgo, 97220", 20.99236, -89.64881, 14, CINEPOLIS_MERIDA_URL, formats = listOf("4DX", "3D")),
-        Cinema("sendero", "Cinépolis Sendero Mérida", "Cinépolis", "Calle 14 núm. 70, Col. Chuminópolis, 97158", 20.97649, -89.59765, 12, CINEPOLIS_MERIDA_URL, formats = listOf("3D")),
-        Cinema("la-isla", "Cinépolis La Isla Mérida", "Cinépolis", "Calle 88 núm. 608, Mall La Isla Cabo Norte, Col. del Parque, 97160", 21.05731, -89.59457, 8, CINEPOLIS_MERIDA_URL, formats = listOf("3D")),
-        Cinema("harbor", "Cinépolis The Harbor", "Cinépolis", "Av. Prol. Paseo de Montejo esq. Periférico Manuel Berzunza, Zona Industrial, 97115", 21.04599, -89.63168, 8, CINEPOLIS_MERIDA_URL, formats = listOf("VIP", "3D")),
-        Cinema("akropolis", "Cinépolis Akrópolis", "Cinépolis", "Calle 74 núm. 430 entre 61 y 65, Fracc. Las Américas, 97302", 21.06211, -89.64407, 5, CINEPOLIS_MERIDA_URL, formats = listOf("3D")),
-        Cinema("kukulcan", "Cinépolis Plaza Kukulcán", "Cinépolis", "Calle 99 núm. 300, Col. Ampliación Salvador Alvarado Sur, 97196", 20.94097, -89.59187, 7, CINEPOLIS_MERIDA_URL),
-        Cinema("caucel", "Cinépolis Gran Santa Fe Caucel", "Cinépolis", "Blvd. Chahue s/n, Caucel", 21.00676, -89.68857, 9, CINEPOLIS_MERIDA_URL, formats = listOf("3D")),
+        Cinema("altabrisa", "Cinépolis Altabrisa", "Cinépolis", "Calle 7 núm. 45, Col. Maya, 97134", 21.01877, -89.58501, 10, "https://cinepolis.com/mx?cinema=cinepolis-merida-altabrisa", formats = listOf("VIP", "3D")),
+        Cinema("las-americas", "Cinépolis Las Américas", "Cinépolis", "Calle 21 núm. 331 x 50 y 52, Plaza Las Américas, Col. Miguel Hidalgo, 97220", 20.99236, -89.64881, 14, "https://cinepolis.com/mx?cinema=cinepolis-plaza-las-americas-merida", formats = listOf("4DX", "3D")),
+        Cinema("sendero", "Cinépolis Sendero Mérida", "Cinépolis", "Calle 14 núm. 70, Col. Chuminópolis, 97158", 20.97649, -89.59765, 12, "https://cinepolis.com/mx?cinema=cinepolis-sendero-merida", formats = listOf("3D")),
+        Cinema("la-isla", "Cinépolis La Isla Mérida", "Cinépolis", "Calle 88 núm. 608, Mall La Isla Cabo Norte, Col. del Parque, 97160", 21.05731, -89.59457, 8, "https://cinepolis.com/mx?cinema=cinepolis-la-isla-merida", formats = listOf("3D")),
+        Cinema("harbor", "Cinépolis The Harbor", "Cinépolis", "Av. Prol. Paseo de Montejo esq. Periférico Manuel Berzunza, Zona Industrial, 97115", 21.04599, -89.63168, 8, "https://cinepolis.com/mx?cinema=cinepolis-the-harbor-merida", formats = listOf("VIP", "3D")),
+        Cinema("akropolis", "Cinépolis Akrópolis", "Cinépolis", "Calle 74 núm. 430 entre 61 y 65, Fracc. Las Américas, 97302", 21.06211, -89.64407, 5, "https://cinepolis.com/mx?cinema=cinepolis-akropolis", formats = listOf("3D")),
+        Cinema("kukulcan", "Cinépolis Plaza Kukulcán", "Cinépolis", "Calle 99 núm. 300, Col. Ampliación Salvador Alvarado Sur, 97196", 20.94097, -89.59187, 7, "https://cinepolis.com/mx?cinema=cinepolis-plaza-kukulcan-merida"),
+        Cinema("caucel", "Cinépolis Gran Santa Fe Caucel", "Cinépolis", "Blvd. Chahue s/n, Caucel", 21.00676, -89.68857, 9, "https://cinepolis.com/mx?cinema=cinepolis-gran-santa-fe-caucel-merida", formats = listOf("3D")),
         Cinema("galerias", "Cinemex Galerías Mérida", "Cinemex", "Calle 60 núm. 299, Carr. Mérida-Progreso km 8.5, Col. Revolución, 97143", 21.03895, -89.63137, 10, "https://cinemex.com/cine/217/galerias-merida", formats = listOf("Platino", "3D")),
         Cinema("macroplaza", "Cinemex Macroplaza Mérida", "Cinemex", "Calle 33 núm. 200-A esq. Chichi Suárez, Col. Itzimná Polígono 108, 97143", 20.99906, -89.57441, 10, "https://cinemex.com/cine/219/macroplaza-merida", formats = listOf("3D")),
         Cinema("canek", "Cinemex Canek", "Cinemex", "Av. Canek Calle 59-A núm. 277, Fracc. Yucalpeten, 97238", 20.99, -89.66194, 12, "https://cinemex.com/cine/216/canek"),
-        Cinema("itzaes", "Cinemex Itzaes", "Cinemex", "Av. Itzaes 544, Itzaes, 97000", 20.95938, -89.64102, 7, CINEMEX_MERIDA_URL),
+        Cinema("itzaes", "Cinemex Itzaes", "Cinemex", "Av. Itzaes 544, Itzaes, 97000", 20.95938, -89.64102, 7, "https://cinemex.com/cine/397/itzaes"),
         Cinema("uptown", "Cinemex Uptown Mérida", "Cinemex", "Plaza Uptown, Av. Correa Rachó 34 x Av. José Vasconcelos, Col. Vista Alegre, 97134", 21.0121, -89.58309, 6, "https://cinemex.com/cine/340/uptown-merida"),
         Cinema("rex", "Cinemex Rex Mérida", "Cinemex", "Calle 57 núm. 553-B por 72, frente al Parque de Santiago, Centro, 97121", 20.97105, -89.62969, 2, CINEMEX_MERIDA_URL),
         Cinema("siglo-xxi", "Cines Siglo XXI", "Otros", "Calle 60 Norte 299, Ex-Cordemex, Col. Revolución, 97118", 21.03304, -89.62999, 6, "https://www.google.com/maps/search/?api=1&query=Cines+Siglo+XXI+Merida", "Ver en Google Maps")

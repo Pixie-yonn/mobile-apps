@@ -5,6 +5,9 @@ Aplicación nativa Android en Kotlin con Jetpack Compose para encontrar cines en
 ## v1.6.1 (2026-12-05)
 - Corrección de la v1.6: faltaba el import de AndroidView (la compilación fallaba) y el mapa estaba dentro de un scroll vertical que le robaba el gesto de moverlo arriba/abajo. Ahora el mapa queda fijo arriba con todos sus gestos y solo la lista de cines hace scroll abajo.
 
+## v2.2 (2026-12-06)
+- "Ver cartelera y comprar boletos" ahora abre la cartelera ya con ese cine seleccionado: Cinépolis usa el enlace cinepolis.com/mx?cinema=<slug> (verificado en el navegador: preselecciona el cine y muestra su chip; la ruta vieja /cartelera/merida/<slug> NO lo hace y lleva a la cartelera general). Slugs verificados con el navegador: Sendero y Plaza Las Américas; los demás siguen el mismo patrón (Kukulcán visto en el propio enlace de Cinépolis). Cinemex Itzaes ahora tiene su URL directa https://cinemex.com/cine/397/itzaes (verificada). Rex sigue con la cartelera general de Cinemex porque Rex ya no aparece en la lista de cines de Mérida de cinemex.com. Ojo: si en la página de Cinépolis ya habías guardado otro cine antes, la página conserva ese y no el del enlace; hay que quitarlo con la X del chip "Cines" y volver a abrir desde la app.
+
 ## v2.1 (2026-12-06)
 - Filtro por formato en la pestaña Cines: chips Todos, VIP, Platino, 3D y 4DX, que se combinan con el filtro de cadena, el buscador y Cerca de mí. Cada tarjeta muestra sus formatos y el detalle del cine también. Formatos verificados en la web oficial de cada cadena: VIP en Altabrisa y The Harbor, Platino en Galerías, 4DX solo en Las Américas, 3D en Altabrisa, Las Américas, Sendero, La Isla, The Harbor, Akrópolis, Caucel, Galerías y Macroplaza. Sin IMAX: en Mérida no hay sala IMAX actualmente según el listado de salas IMAX en México. Los cines sin formato verificado (Kukulcán, Canek, Itzaes, Uptown, Rex, Siglo XXI) solo aparecen en Todos.
 
