@@ -1,0 +1,31 @@
+name: Build Cines Yucatan APK
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'cines-yucatan-native/**'
+      - '.github/workflows/build-cines-yucatan-apk.yml'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - name: Accept Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.9'
+      - name: Generate Gradle Wrapper
+        working-directory: cines-yucatan-native
+        run: gradle wrapper --gradle-version 8.9
+      - name: Build Debug APK
+        working-directory: cines-yucatan-native
+        run: ./gradlew assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cines-yucatan-native-debug-apk
+          path: cines-yucatan-native/app/build/outputs/apk/debug/app-debug.apk
