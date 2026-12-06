@@ -11,6 +11,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,8 +22,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -104,55 +107,13 @@ fun groupByGenre(movies: List<MovieEntry>): List<Pair<String, List<MovieEntry>>>
         .sortedBy { it.first }
 }
 
+// Celda de la colección: solo el póster, sin texto ni botones
 @Composable
-fun MovieCard(movie: MovieEntry, onClick: () -> Unit, onToggleWatched: () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth().clickable { onClick() },
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1C1218)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
-    ) {
-        Row(modifier = Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PosterImage(fileName = movie.posterFile, modifier = Modifier.width(64.dp).height(96.dp))
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(movie.title, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF5F5FF))
-                if (movie.cinema.isNotBlank()) {
-                    Text(movie.cinema, fontSize = 13.sp, color = Color(0xFFC2A6B8))
-                }
-                if (movie.genres.isNotEmpty()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        movie.genres.take(3).forEach { g ->
-                            Box(modifier = Modifier.background(Color(0xFF2A1A24), RoundedCornerShape(999.dp)).padding(horizontal = 9.dp, vertical = 3.dp)) {
-                                Text(g, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = PinkMauve)
-                            }
-                        }
-                    }
-                }
-                if (movie.watched) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        (1..5).forEach { s ->
-                            Text(
-                                if (s <= movie.rating) "★" else "☆",
-                                fontSize = 15.sp,
-                                color = if (s <= movie.rating) Color(0xFFFFD54F) else Color(0xFFC2A6B8)
-                            )
-                        }
-                    }
-                    if (movie.note.isNotBlank()) {
-                        Text(movie.note, fontSize = 13.sp, color = Color(0xFFE8E8FF), maxLines = 2)
-                    }
-                } else {
-                    Text("Pendiente", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = PinkMauve)
-                    TextButton(
-                        onClick = onToggleWatched,
-                        contentPadding = PaddingValues(0.dp)
-                    ) {
-                        Text("Marcar como vista", color = PinkMauve, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-        }
-    }
+fun PosterCell(movie: MovieEntry, onClick: () -> Unit) {
+    PosterImage(
+        fileName = movie.posterFile,
+        modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f).clickable { onClick() }
+    )
 }
 
 @Composable
@@ -220,7 +181,6 @@ fun MovieDetailDialog(
     onDelete: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    var noteText by remember(movie.id) { mutableStateOf(movie.note) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(movie.title) },
@@ -258,51 +218,16 @@ fun MovieDetailDialog(
                     Text(movie.overview, fontSize = 14.sp, color = Color(0xFFE8E8FF))
                 }
                 if (movie.fact.isNotBlank()) {
-                    Text("Dato interesante", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFFC2A6B8))
+                    Text("Dato curioso", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFFC2A6B8))
                     Text(movie.fact, fontSize = 14.sp, color = Color(0xFFE8E8FF))
-                }
-                Button(
-                    onClick = { onUpdate(movie.copy(watched = !movie.watched)) },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(if (movie.watched) "Volver a pendientes" else "Ya la vi")
-                }
-                if (movie.watched) {
-                    Text("Tu calificación", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFFC2A6B8))
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        (1..5).forEach { s ->
-                            TextButton(
-                                onClick = { onUpdate(movie.copy(rating = s)) },
-                                contentPadding = PaddingValues(4.dp)
-                            ) {
-                                Text(
-                                    if (s <= movie.rating) "★" else "☆",
-                                    fontSize = 28.sp,
-                                    color = if (s <= movie.rating) Color(0xFFFFD54F) else Color(0xFFC2A6B8)
-                                )
-                            }
-                        }
-                    }
-                    OutlinedTextField(
-                        value = noteText,
-                        onValueChange = { noteText = it },
-                        label = { Text("¿Cómo estuvo?") },
-                        placeholder = { Text("Escribe qué te pareció…") },
-                        modifier = Modifier.fillMaxWidth()
-                    )
                 }
             }
         },
         confirmButton = {
-            Button(onClick = { onUpdate(movie.copy(note = noteText.trim())); onDismiss() }) {
-                Text("Guardar")
-            }
+            TextButton(onClick = onDismiss) { Text("Cerrar") }
         },
         dismissButton = {
-            Row {
-                TextButton(onClick = onDelete) { Text("Eliminar", color = Color(0xFFFF6B6B)) }
-                TextButton(onClick = onDismiss) { Text("Cerrar") }
-            }
+            TextButton(onClick = onDelete) { Text("Eliminar", color = Color(0xFFFF6B6B)) }
         }
     )
 }
@@ -377,13 +302,6 @@ fun PeliculasTab(movies: List<MovieEntry>, onMoviesChange: (List<MovieEntry>) ->
         pickImageLauncher.launch("image/*")
     }
 
-    fun toggleWatched(m: MovieEntry) {
-        onMoviesChange(movies.map { if (it.id == m.id) it.copy(watched = !it.watched) else it })
-    }
-
-    val pending = movies.filter { !it.watched }.sortedByDescending { it.addedAt }
-    val watched = movies.filter { it.watched }.sortedByDescending { it.addedAt }
-
     if (showScan) {
         ScanPosterScreen(
             onMoviePicked = { entry ->
@@ -394,7 +312,7 @@ fun PeliculasTab(movies: List<MovieEntry>, onMoviesChange: (List<MovieEntry>) ->
         )
     } else Column(modifier = Modifier.fillMaxSize().padding(14.dp)) {
         Text(
-            "Guarda las películas que quieres ver con la foto del póster, y califica las que ya viste.",
+            "Tu colección de películas. Escanea un póster para agregarla con su portada oficial.",
             fontSize = 13.sp, color = Color(0xFFC2A6B8)
         )
         Spacer(modifier = Modifier.height(10.dp))
@@ -420,42 +338,33 @@ fun PeliculasTab(movies: List<MovieEntry>, onMoviesChange: (List<MovieEntry>) ->
             Text("Sin permiso de cámara. Puedes elegir la foto de la galería.", fontSize = 13.sp, color = Color(0xFFFFD54F))
         }
         Spacer(modifier = Modifier.height(10.dp))
-        LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(bottom = 16.dp)
+        ) {
             if (movies.isEmpty()) {
-                item {
+                item(span = { GridItemSpan(2) }) {
                     Text(
-                        "Aún no tienes películas. Agrega la primera con su foto del póster.",
+                        "Aún no tienes películas. Agrega la primera con su póster.",
                         fontSize = 14.sp, color = Color(0xFFC2A6B8)
                     )
                 }
-            }
-            if (pending.isNotEmpty()) {
-                item {
-                    Text("Pendientes · ${pending.size}", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF5F5FF))
+            } else {
+                item(span = { GridItemSpan(2) }) {
+                    Text("Mi colección · ${movies.size}", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF5F5FF))
                 }
-                groupByGenre(pending).forEach { (genre, list) ->
-                    item {
+                groupByGenre(movies.sortedByDescending { it.addedAt }).forEach { (genre, list) ->
+                    item(span = { GridItemSpan(2) }) {
                         Text("$genre · ${list.size}", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = PinkMauve)
                     }
                     items(list, key = { it.id }) { m ->
-                        MovieCard(m, onClick = { detail = m }, onToggleWatched = { toggleWatched(m) })
+                        PosterCell(m, onClick = { detail = m })
                     }
                 }
             }
-            if (watched.isNotEmpty()) {
-                item {
-                    Text("Ya las vi · ${watched.size}", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF5F5FF))
-                }
-                groupByGenre(watched).forEach { (genre, list) ->
-                    item {
-                        Text("$genre · ${list.size}", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = PinkMauve)
-                    }
-                    items(list, key = { it.id }) { m ->
-                        MovieCard(m, onClick = { detail = m }, onToggleWatched = { toggleWatched(m) })
-                    }
-                }
-            }
-            item { Spacer(modifier = Modifier.height(16.dp)) }
         }
     }
 
