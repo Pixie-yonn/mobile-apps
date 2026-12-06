@@ -27,6 +27,7 @@ import android.os.Handler
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -133,6 +134,12 @@ fun userDotDrawable(context: Context): BitmapDrawable {
     return BitmapDrawable(context.resources, bitmap)
 }
 
+
+fun openAppSettings(context: Context) {
+    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+    try { context.startActivity(intent) } catch (e: Exception) { }
+}
+
 fun fetchUserLocation(context: Context, onResult: (GeoPoint?) -> Unit) {
     val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
     val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
@@ -169,7 +176,7 @@ fun fetchUserLocation(context: Context, onResult: (GeoPoint?) -> Unit) {
         }
     }
     listenerRef = listener
-    handler.postDelayed(timeout, 10000)
+    handler.postDelayed(timeout, 15000)
     for (pr in providers) {
         try { lm.requestSingleUpdate(pr, listener, Looper.getMainLooper()) } catch (e: Exception) { }
     }
@@ -198,7 +205,7 @@ fun CinesApp() {
                 }
             }
         } else {
-            locationStatus = "Sin permiso de ubicación no puedo calcular la distancia."
+            locationStatus = "Sin permiso de ubicación. Actívalo en Ajustes > Cines Yucatán > Permisos > Ubicación."
         }
     }
     fun requestLocation() {
@@ -234,7 +241,7 @@ fun CinesApp() {
         }
         when (tab) {
             0 -> MapTab(onCinemaClick = { selected = it }, userLocation = userLocation, onShowAll = { tab = 1 })
-            1 -> CinesTab(onCinemaClick = { selected = it }, userLocation = userLocation, locationStatus = locationStatus, onRequestLocation = { requestLocation() })
+            1 -> CinesTab(onCinemaClick = { selected = it }, userLocation = userLocation, locationStatus = locationStatus, onRequestLocation = { requestLocation() }, onOpenSettings = { openAppSettings(context) })
             2 -> OfertasTab(chainFilter = offerChain, onChainChange = { offerChain = it })
         }
     }
@@ -286,8 +293,11 @@ fun CinesApp() {
 @Composable
 fun MapTab(onCinemaClick: (Cinema) -> Unit, userLocation: GeoPoint? = null, onShowAll: () -> Unit = {}) {
     val context = LocalContext.current
+    var mapVisible by remember { mutableStateOf(true) }
     // El mapa queda fijo arriba, fuera de cualquier scroll, para que osmdroid
     // reciba todos los gestos (mover arriba/abajo, zoom). Solo la lista hace scroll.
+    // Como la lista quedaba en un hueco muy chico, el mapa se puede ocultar para
+    // que la lista ocupe casi toda la pantalla.
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -295,11 +305,13 @@ fun MapTab(onCinemaClick: (Cinema) -> Unit, userLocation: GeoPoint? = null, onSh
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            text = "Toca un pin para ver el cine. Toca un cine de la lista para ver su cartelera y comprar boletos.",
+            text = "Toca un pin para ver el cine.",
             fontSize = 13.sp,
             color = Color(0xFFC2A6B8)
         )
-        OsmdroidMap(onCinemaClick = onCinemaClick, userLocation = userLocation)
+        if (mapVisible) {
+            OsmdroidMap(onCinemaClick = onCinemaClick, userLocation = userLocation)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
                 onClick = {
@@ -319,7 +331,12 @@ fun MapTab(onCinemaClick: (Cinema) -> Unit, userLocation: GeoPoint? = null, onSh
                 Text("Ver lista", maxLines = 1)
             }
         }
-        Text("Cines en Mérida", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF5F5FF))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Cines en Mérida", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF5F5FF), modifier = Modifier.weight(1f))
+            TextButton(onClick = { mapVisible = !mapVisible }) {
+                Text(if (mapVisible) "Ocultar mapa" else "Ver mapa", color = PinkMauve, fontWeight = FontWeight.Bold)
+            }
+        }
         LazyColumn(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -440,7 +457,8 @@ fun CinesTab(
     onCinemaClick: (Cinema) -> Unit,
     userLocation: GeoPoint? = null,
     locationStatus: String = "",
-    onRequestLocation: () -> Unit = {}
+    onRequestLocation: () -> Unit = {},
+    onOpenSettings: () -> Unit = {}
 ) {
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("Todos") }
@@ -493,6 +511,12 @@ fun CinesTab(
         if (locationStatus.isNotBlank()) {
             Spacer(modifier = Modifier.height(8.dp))
             Text(locationStatus, fontSize = 13.sp, color = Color(0xFFC2A6B8))
+            if (locationStatus.startsWith("Sin permiso")) {
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(onClick = { onOpenSettings() }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Abrir Ajustes", fontWeight = FontWeight.Bold)
+                }
+            }
         }
         Spacer(modifier = Modifier.height(10.dp))
         Text(
