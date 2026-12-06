@@ -2,6 +2,9 @@
 
 Aplicación nativa Android en Kotlin con Jetpack Compose para encontrar cines en Mérida, Yucatán, ver su ubicación en un mapa, su cartelera y sus ofertas.
 
+## v1.6 (2026-12-05)
+- Mapa con osmdroid 6.1.20 (gratis, sin llave ni pago): MapView nativo con mosaicos OpenStreetMap (MAPNIK), centro Mérida 20.97, -89.62 zoom 12, multitouch, 15 marcadores con título y tap que abre el detalle del cine. User-Agent propio CinesYucatan/1.6 para cumplir la política de mosaicos de OSM. Reemplaza el Canvas nativo de la v1.5.
+
 ## v1.5 (2026-12-05)
 - Mapa nativo: después de 4 intentos el WebView/Leaflet nunca llegó a ejecutar JavaScript en el teléfono (caja gris sin mensaje de error ni controles de Leaflet, o sea el script ni arrancaba). Se eliminó el WebView por completo. El mapa ahora es un Canvas nativo de Compose: fondo claro con calles, 15 pines de color por cadena con nombre, tocar un pin abre el detalle del cine, leyenda Cinépolis/Cinemex/Otros. No depende de internet, JavaScript ni mosaicos. Para calles reales y cómo llegar sigue el botón Google Maps. map.html queda en assets sin usarse.
 
