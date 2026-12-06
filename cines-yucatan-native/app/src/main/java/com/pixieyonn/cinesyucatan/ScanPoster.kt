@@ -99,8 +99,8 @@ fun searchTmdb(query: String, onResult: (List<TmdbMovie>) -> Unit) {
                     "?api_key=$TMDB_API_KEY&language=es-MX&query=$encoded&page=1&include_adult=false"
             )
             val conn = url.openConnection() as HttpURLConnection
-            conn.connectTimeout = 15000
-            conn.readTimeout = 15000
+            conn.connectTimeout = 10000
+            conn.readTimeout = 10000
             val text = conn.inputStream.bufferedReader().readText()
             val arr = JSONObject(text).optJSONArray("results")
             val list = mutableListOf<TmdbMovie>()
@@ -138,8 +138,8 @@ fun downloadTmdbPoster(context: Context, posterPath: String, onDone: (File?) -> 
         try {
             val url = URL("https://image.tmdb.org/t/p/w500$posterPath")
             val conn = url.openConnection() as HttpURLConnection
-            conn.connectTimeout = 15000
-            conn.readTimeout = 15000
+            conn.connectTimeout = 10000
+            conn.readTimeout = 10000
             val file = File(postersDir(context), "poster_${UUID.randomUUID()}.jpg")
             conn.inputStream.use { input ->
                 file.outputStream().use { output -> input.copyTo(output) }
@@ -159,8 +159,8 @@ fun TmdbThumb(posterPath: String, modifier: Modifier) {
             try {
                 val url = URL("https://image.tmdb.org/t/p/w185$posterPath")
                 val conn = url.openConnection() as HttpURLConnection
-                conn.connectTimeout = 15000
-                conn.readTimeout = 15000
+                conn.connectTimeout = 10000
+                conn.readTimeout = 10000
                 val bmp = BitmapFactory.decodeStream(conn.inputStream)
                 Handler(Looper.getMainLooper()).post { bitmap = bmp }
             } catch (e: Exception) {
@@ -191,7 +191,10 @@ fun ScanPosterScreen(
     var query by remember { mutableStateOf("") }
     var searching by remember { mutableStateOf(false) }
     var searchError by remember { mutableStateOf(false) }
+    var searchErrorText by remember { mutableStateOf("") }
+    var searchSeq by remember { mutableStateOf(0) }
     var downloading by remember { mutableStateOf(false) }
+    var downloadSeq by remember { mutableStateOf(0) }
     var results by remember { mutableStateOf<List<TmdbMovie>>(emptyList()) }
     var lastRun by remember { mutableStateOf(0L) }
 
@@ -208,17 +211,38 @@ fun ScanPosterScreen(
     fun runSearch(q: String) {
         val clean = q.trim()
         if (clean.isEmpty()) return
+        searchSeq += 1
+        val mySeq = searchSeq
         searching = true
         searchError = false
+        searchErrorText = ""
         results = emptyList()
+        Handler(Looper.getMainLooper()).postDelayed({
+            if (searching && searchSeq == mySeq) {
+                searching = false
+                searchError = true
+                searchErrorText = "No pude conectar, revisa tu internet e inténtalo de nuevo."
+            }
+        }, 20000)
         searchTmdb(clean) { list ->
+            if (searchSeq != mySeq) return@searchTmdb
             searching = false
-            if (list.isEmpty()) searchError = true else results = list
+            if (list.isEmpty()) {
+                searchError = true
+                searchErrorText = "No encontré el póster. Revisa el título o agrégala con foto manual."
+            } else {
+                results = list
+            }
         }
     }
 
     fun pickResult(movie: TmdbMovie) {
+        downloadSeq += 1
+        val myDownloadSeq = downloadSeq
         downloading = true
+        Handler(Looper.getMainLooper()).postDelayed({
+            if (downloading && downloadSeq == myDownloadSeq) downloading = false
+        }, 25000)
         Thread {
             // Dato interesante: la frase (tagline) oficial de la película.
             // Si no tiene, se usa su calificación en TMDB.
@@ -226,8 +250,8 @@ fun ScanPosterScreen(
             try {
                 val url = URL("https://api.themoviedb.org/3/movie/${movie.id}?api_key=$TMDB_API_KEY&language=es-MX")
                 val conn = url.openConnection() as HttpURLConnection
-                conn.connectTimeout = 15000
-                conn.readTimeout = 15000
+                conn.connectTimeout = 10000
+                conn.readTimeout = 10000
                 fact = JSONObject(conn.inputStream.bufferedReader().readText()).optString("tagline").trim()
             } catch (e: Exception) {
             }
@@ -375,7 +399,7 @@ fun ScanPosterScreen(
         }
         if (searchError) {
             Text(
-                "No encontré el póster. Revisa el título o agrégala con foto manual.",
+                searchErrorText,
                 fontSize = 14.sp, color = Color(0xFFFFD54F)
             )
             Spacer(modifier = Modifier.height(8.dp))
