@@ -259,6 +259,10 @@ fun CinesApp() {
                     Text(c.address, color = MaterialTheme.colorScheme.secondary)
                     Spacer(modifier = Modifier.height(8.dp))
                     Text("${c.screens} salas", fontWeight = FontWeight.SemiBold)
+                    if (c.formats.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text("Formatos: ${c.formats.joinToString(" · ")}", fontWeight = FontWeight.SemiBold, color = PinkMauve)
+                    }
                     if (userLocation != null) {
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(String.format("%.1f km de tu ubicación", distanceKm(userLocation!!, c)), fontWeight = FontWeight.Bold, color = PinkMauve)
@@ -463,9 +467,11 @@ fun CinesTab(
 ) {
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("Todos") }
+    var formatFilter by remember { mutableStateOf("Todos") }
     var sortByDistance by remember { mutableStateOf(false) }
     val base = CinesData.CINEMAS.filter { c ->
         (filter == "Todos" || c.chain == filter) &&
+            (formatFilter == "Todos" || c.formats.contains(formatFilter)) &&
             (query.isBlank() || c.name.contains(query, ignoreCase = true) || c.address.contains(query, ignoreCase = true))
     }
     val filtered = if (sortByDistance && userLocation != null) {
@@ -485,6 +491,14 @@ fun CinesTab(
         Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("Todos", "Cinépolis", "Cinemex", "Otros").forEach { f ->
                 FilterChip(selected = filter == f, onClick = { filter = f }, label = { Text(f) })
+            }
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        Text("Formato", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFFC2A6B8))
+        Spacer(modifier = Modifier.height(6.dp))
+        Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Todos").plus(CinesData.FORMATS).forEach { f ->
+                FilterChip(selected = formatFilter == f, onClick = { formatFilter = f }, label = { Text(f) })
             }
         }
         Spacer(modifier = Modifier.height(10.dp))
@@ -548,6 +562,15 @@ fun CinemaRow(c: Cinema, onClick: () -> Unit, distanceKm: Double? = null) {
                 Text(c.chain, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF0A050C))
             }
             Text(c.address, fontSize = 13.sp, color = Color(0xFFC2A6B8))
+            if (c.formats.isNotEmpty()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    c.formats.forEach { f ->
+                        Box(modifier = Modifier.background(Color(0xFF2A1A24), RoundedCornerShape(999.dp)).padding(horizontal = 9.dp, vertical = 3.dp)) {
+                            Text(f, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = PinkMauve)
+                        }
+                    }
+                }
+            }
             Text(
                 if (distanceKm != null) String.format("%.1f km · %d salas · Toca para ver cartelera y comprar boletos", distanceKm, c.screens)
                 else "${c.screens} salas · Toca para ver cartelera y comprar boletos",

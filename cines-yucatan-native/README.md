@@ -5,6 +5,9 @@ Aplicación nativa Android en Kotlin con Jetpack Compose para encontrar cines en
 ## v1.6.1 (2026-12-05)
 - Corrección de la v1.6: faltaba el import de AndroidView (la compilación fallaba) y el mapa estaba dentro de un scroll vertical que le robaba el gesto de moverlo arriba/abajo. Ahora el mapa queda fijo arriba con todos sus gestos y solo la lista de cines hace scroll abajo.
 
+## v2.1 (2026-12-06)
+- Filtro por formato en la pestaña Cines: chips Todos, VIP, Platino, 3D y 4DX, que se combinan con el filtro de cadena, el buscador y Cerca de mí. Cada tarjeta muestra sus formatos y el detalle del cine también. Formatos verificados en la web oficial de cada cadena: VIP en Altabrisa y The Harbor, Platino en Galerías, 4DX solo en Las Américas, 3D en Altabrisa, Las Américas, Sendero, La Isla, The Harbor, Akrópolis, Caucel, Galerías y Macroplaza. Sin IMAX: en Mérida no hay sala IMAX actualmente según el listado de salas IMAX en México. Los cines sin formato verificado (Kukulcán, Canek, Itzaes, Uptown, Rex, Siglo XXI) solo aparecen en Todos.
+
 ## v2.0.1 (2026-12-06)
 - Corrección de compilación de la v2.0: faltaba el import de Alignment, por lo que la corrida habría fallado. Sin cambios visibles.
 
