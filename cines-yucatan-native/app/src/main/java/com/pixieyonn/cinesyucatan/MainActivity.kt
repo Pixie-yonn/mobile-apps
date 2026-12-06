@@ -1,5 +1,11 @@
 package com.pixieyonn.cinesyucatan
 
+import android.util.Log
+import android.view.View
+import android.webkit.ConsoleMessage
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import androidx.compose.ui.draw.clip
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -165,10 +171,27 @@ fun CinesApp() {
 fun MapTab(onCinemaClick: (Cinema) -> Unit) {
     val context = LocalContext.current
     var mapKey by remember { mutableIntStateOf(0) }
-    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Toca un pin para ver el cine. Toca un cine de la lista para ver su cartelera y comprar boletos.", fontSize = 13.sp, color = Color(0xFFC2A6B8))
+    val shape = RoundedCornerShape(18.dp)
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            text = "Toca un pin para ver el cine. Toca un cine de la lista para ver su cartelera y comprar boletos.",
+            fontSize = 13.sp,
+            color = Color(0xFFC2A6B8)
+        )
+
         Box(
-            modifier = Modifier.fillMaxWidth().height(380.dp).border(1.5.dp, PinkMauve, RoundedCornerShape(18.dp))
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(380.dp)
+                .clip(shape)
+                .border(1.5.dp, PinkMauve, shape)
         ) {
             key(mapKey) {
                 AndroidView(
@@ -181,15 +204,43 @@ fun MapTab(onCinemaClick: (Cinema) -> Unit) {
                             settings.allowFileAccessFromFileURLs = true
                             settings.allowUniversalAccessFromFileURLs = true
                             settings.cacheMode = WebSettings.LOAD_DEFAULT
-                            settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-                            webChromeClient = WebChromeClient()
-                            webViewClient = object : WebViewClient() {
-                                override fun onPageFinished(view: WebView, url: String) {
-                                    super.onPageFinished(view, url)
-                                    view.evaluateJavascript("if (typeof map !== 'undefined') { map.invalidateSize(); }", null)
+                            settings.mixedContentMode =
+                                WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+
+                            webChromeClient = object : WebChromeClient() {
+                                override fun onConsoleMessage(
+                                    consoleMessage: ConsoleMessage?
+                                ): Boolean {
+                                    Log.e(
+                                        "MapWebView",
+                                        "${consoleMessage?.message()} (${consoleMessage?.sourceId()}:${consoleMessage?.lineNumber()})"
+                                    )
+                                    return true
                                 }
                             }
-                            setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
+
+                            webViewClient = object : WebViewClient() {
+                                override fun onReceivedError(
+                                    view: WebView?,
+                                    request: WebResourceRequest?,
+                                    error: WebResourceError?
+                                ) {
+                                    Log.e(
+                                        "MapWebView",
+                                        "Error cargando ${request?.url}: ${error?.description} (code=${error?.errorCode})"
+                                    )
+                                }
+
+                                override fun onPageFinished(view: WebView, url: String) {
+                                    super.onPageFinished(view, url)
+                                    view.evaluateJavascript(
+                                        "if (typeof map !== 'undefined') { map.invalidateSize(); }",
+                                        null
+                                    )
+                                }
+                            }
+
+                            setLayerType(View.LAYER_TYPE_HARDWARE, null)
                             loadUrl("file:///android_asset/map.html")
                         }
                     },
@@ -197,9 +248,25 @@ fun MapTab(onCinemaClick: (Cinema) -> Unit) {
                 )
             }
         }
+
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { mapKey++ }, modifier = Modifier.weight(1f)) { Text("Recargar mapa", maxLines = 1) }
-            OutlinedButton(onClick = { openUrl(context, "https://www.google.com/maps/search/?api=1&query=cines+Merida+Yucatan") }, modifier = Modifier.weight(1f)) { Text("Google Maps", maxLines = 1) }
+            OutlinedButton(
+                onClick = { mapKey++ },
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("Recargar mapa", maxLines = 1)
+            }
+            OutlinedButton(
+                onClick = {
+                    openUrl(
+                        context,
+                        "https://www.google.com/maps/search/?api=1&query=cines+Merida+Yucatan"
+                    )
+                },
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("Google Maps", maxLines = 1)
+            }
         }
         Text("Cines en Mérida", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF5F5FF))
         CinesData.CINEMAS.forEach { c ->

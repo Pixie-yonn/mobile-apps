@@ -2,6 +2,9 @@
 
 Aplicación nativa Android en Kotlin con Jetpack Compose para encontrar cines en Mérida, Yucatán, ver su ubicación en un mapa, su cartelera y sus ofertas.
 
+## v1.4 (2026-12-05)
+- Códigos del mapa revisados y aplicados (aportados por el usuario): MapTab con logs en Logcat (onConsoleMessage/onReceivedError), clip en esquinas redondeadas; map.html con initMap() en DOMContentLoaded, onerror con línea, validación lat/lon, y los 15 cines completos. Correcciones aplicadas en revisión: window.map = map para que el invalidateSize() de Kotlin funcione, y chequeo de document.readyState para que initMap corra aunque el script cargue tarde.
+
 ## v1.3 (2026-12-05)
 - Mapa a fondo: la causa era que Android bloquea que una página file:// cargue otros archivos file:// (leaflet.js/css), por eso Leaflet nunca arrancaba y el mapa quedaba gris. Ahora Leaflet va incrustado dentro de map.html (un solo archivo, sin archivos externos), con allowFileAccessFromFileURLs activado y onPageFinished que revalida el tamaño. Solo las calles (CARTO) dependen de internet.
 
