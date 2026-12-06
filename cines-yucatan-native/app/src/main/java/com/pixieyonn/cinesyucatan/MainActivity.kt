@@ -23,6 +23,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.core.content.ContextCompat
+import android.os.Handler
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -135,6 +136,10 @@ fun userDotDrawable(context: Context): BitmapDrawable {
 fun fetchUserLocation(context: Context, onResult: (GeoPoint?) -> Unit) {
     val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
     val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+    if (providers.none { try { lm.isProviderEnabled(it) } catch (e: Exception) { false } }) {
+        onResult(null)
+        return
+    }
     var best: Location? = null
     for (pr in providers) {
         try {
@@ -147,18 +152,29 @@ fun fetchUserLocation(context: Context, onResult: (GeoPoint?) -> Unit) {
         return
     }
     var done = false
+    val handler = Handler(Looper.getMainLooper())
+    val timeout = Runnable {
+        if (done) return@Runnable
+        done = true
+        try { listenerRef?.let { lm.removeUpdates(it) } } catch (e: Exception) { }
+        onResult(null)
+    }
     val listener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
             if (done) return
             done = true
+            handler.removeCallbacks(timeout)
             try { lm.removeUpdates(this) } catch (e: Exception) { }
             onResult(GeoPoint(location.latitude, location.longitude))
         }
     }
+    listenerRef = listener
+    handler.postDelayed(timeout, 10000)
     for (pr in providers) {
         try { lm.requestSingleUpdate(pr, listener, Looper.getMainLooper()) } catch (e: Exception) { }
     }
 }
+private var listenerRef: LocationListener? = null
 
 @Composable
 fun CinesApp() {
@@ -217,7 +233,7 @@ fun CinesApp() {
             }
         }
         when (tab) {
-            0 -> MapTab(onCinemaClick = { selected = it }, userLocation = userLocation)
+            0 -> MapTab(onCinemaClick = { selected = it }, userLocation = userLocation, onShowAll = { tab = 1 })
             1 -> CinesTab(onCinemaClick = { selected = it }, userLocation = userLocation, locationStatus = locationStatus, onRequestLocation = { requestLocation() })
             2 -> OfertasTab(chainFilter = offerChain, onChainChange = { offerChain = it })
         }
@@ -268,7 +284,7 @@ fun CinesApp() {
 }
 
 @Composable
-fun MapTab(onCinemaClick: (Cinema) -> Unit, userLocation: GeoPoint? = null) {
+fun MapTab(onCinemaClick: (Cinema) -> Unit, userLocation: GeoPoint? = null, onShowAll: () -> Unit = {}) {
     val context = LocalContext.current
     // El mapa queda fijo arriba, fuera de cualquier scroll, para que osmdroid
     // reciba todos los gestos (mover arriba/abajo, zoom). Solo la lista hace scroll.
@@ -297,10 +313,10 @@ fun MapTab(onCinemaClick: (Cinema) -> Unit, userLocation: GeoPoint? = null) {
                 Text("Google Maps", maxLines = 1)
             }
             OutlinedButton(
-                onClick = { onCinemaClick(CinesData.CINEMAS[0]) },
+                onClick = { onShowAll() },
                 modifier = Modifier.weight(1f)
             ) {
-                Text("Ver cartelera", maxLines = 1)
+                Text("Ver lista", maxLines = 1)
             }
         }
         Text("Cines en Mérida", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF5F5FF))
@@ -408,7 +424,7 @@ fun OsmdroidMap(onCinemaClick: (Cinema) -> Unit, userLocation: GeoPoint? = null)
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(380.dp)
+            .height(300.dp)
             .clip(RoundedCornerShape(18.dp))
             .border(1.5.dp, PinkMauve, RoundedCornerShape(18.dp))
     ) {
