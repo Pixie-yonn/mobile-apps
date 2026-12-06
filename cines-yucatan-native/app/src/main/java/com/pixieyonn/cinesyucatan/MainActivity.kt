@@ -96,31 +96,6 @@ fun chainColor(chain: String): Color {
     }
 }
 
-fun mapHtml(): String {
-    val markers = CinesData.CINEMAS.joinToString(",\n") { c ->
-        val safeName = c.name.replace("'", "")
-        val safeAddr = c.address.replace("'", "")
-        "{lat:${c.lat}, lon:${c.lon}, name:'$safeName', chain:'${c.chain}', addr:'$safeAddr'}"
-    }
-    return """
-<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
-<style>html,body{height:100%;margin:0;padding:0;background:#e5e3df;}#map{height:100vh;width:100vw;}</style>
-</head><body><div id="map"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
-<script>
-L.Icon.Default.imagePath = 'https://unpkg.com/leaflet@1.9.4/dist/images/';
-var map = L.map('map').setView([20.97, -89.62], 12);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: 'OpenStreetMap'}).addTo(map);
-var cinemas = [$markers];
-cinemas.forEach(function(c){
-  L.marker([c.lat, c.lon]).addTo(map).bindPopup('<b>'+c.name+'</b><br>'+c.chain+'<br>'+c.addr);
-});
-setTimeout(function(){ map.invalidateSize(); }, 300);
-</script></body></html>
-""".trimIndent()
-}
-
 @Composable
 fun CinesApp() {
     val context = LocalContext.current
@@ -190,7 +165,7 @@ fun CinesApp() {
 fun MapTab(onCinemaClick: (Cinema) -> Unit) {
     val context = LocalContext.current
     var mapKey by remember { mutableIntStateOf(0) }
-    Column(modifier = Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Toca un pin para ver el cine. Toca un cine de la lista para ver su cartelera y comprar boletos.", fontSize = 13.sp, color = Color(0xFFC2A6B8))
         Box(
             modifier = Modifier.fillMaxWidth().height(380.dp).border(1.5.dp, PinkMauve, RoundedCornerShape(18.dp))
@@ -201,11 +176,12 @@ fun MapTab(onCinemaClick: (Cinema) -> Unit) {
                         WebView(ctx).apply {
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
+                            settings.allowFileAccess = true
                             settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
                             webChromeClient = WebChromeClient()
                             webViewClient = WebViewClient()
                             setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
-                            loadDataWithBaseURL("https://cdnjs.cloudflare.com/", mapHtml(), "text/html", "utf-8", null)
+                            loadUrl("file:///android_asset/map.html")
                         }
                     },
                     modifier = Modifier.fillMaxSize()
@@ -213,16 +189,16 @@ fun MapTab(onCinemaClick: (Cinema) -> Unit) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { mapKey++ }, modifier = Modifier.weight(1f)) { Text("Recargar mapa") }
-            OutlinedButton(onClick = { openUrl(context, "https://www.google.com/maps/search/?api=1&query=cines+Merida+Yucatan") }, modifier = Modifier.weight(1f)) { Text("Abrir en Google Maps") }
+            OutlinedButton(onClick = { mapKey++ }, modifier = Modifier.weight(1f)) { Text("Recargar mapa", maxLines = 1) }
+            OutlinedButton(onClick = { openUrl(context, "https://www.google.com/maps/search/?api=1&query=cines+Merida+Yucatan") }, modifier = Modifier.weight(1f)) { Text("Google Maps", maxLines = 1) }
         }
         Text("Cines en Mérida", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF5F5FF))
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.weight(1f)) {
-            items(CinesData.CINEMAS) { c ->
-                CinemaRow(c = c, onClick = { onCinemaClick(c) })
-            }
+        CinesData.CINEMAS.forEach { c ->
+            CinemaRow(c = c, onClick = { onCinemaClick(c) })
         }
-        Text("Mapa: OpenStreetMap. Si el mapa sale en blanco, revisa tu internet o toca Recargar mapa.", fontSize = 12.sp, color = Color(0xFFC2A6B8))
+        Button(onClick = { openUrl(context, "https://www.google.com/maps/search/?api=1&query=cines+Merida+Yucatan") }, modifier = Modifier.fillMaxWidth()) { Text("Ver todos en Google Maps") }
+        Spacer(modifier = Modifier.height(16.dp))
+        Text("Mapa: OpenStreetMap / CARTO. Si el mapa sale en blanco, revisa tu internet o toca Recargar mapa.", fontSize = 12.sp, color = Color(0xFFC2A6B8))
     }
 }
 

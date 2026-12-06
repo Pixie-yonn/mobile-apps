@@ -1,0 +1,29 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="leaflet.css">
+<style>html,body{height:100%;margin:0;padding:0;background:#e5e3df;}#map{height:100vh;width:100vw;}</style>
+</head><body><div id="map"></div>
+<script src="leaflet.js"></script>
+<script>
+var map = L.map('map').setView([20.97, -89.62], 12);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {maxZoom: 19, subdomains: 'abcd', attribution: 'OpenStreetMap | CARTO'}).addTo(map);
+var cinemas = [{lat:21.01877, lon:-89.58501, name:"Cinépolis Altabrisa", chain:"Cin\u00e9polis", addr:"Calle 7 núm. 45, Col. Maya, 97134"},
+{lat:20.99236, lon:-89.64881, name:"Cinépolis Las Américas", chain:"Cin\u00e9polis", addr:"Calle 21 núm. 331, Plaza Las Américas, 97220"},
+{lat:20.97649, lon:-89.59765, name:"Cinépolis Sendero Mérida", chain:"Cin\u00e9polis", addr:"Calle 14 núm. 70, Chuminópolis, 97158"},
+{lat:21.05731, lon:-89.59457, name:"Cinépolis La Isla Mérida", chain:"Cin\u00e9polis", addr:"Calle 88 núm. 608, La Isla Cabo Norte, 97160"},
+{lat:21.04599, lon:-89.63168, name:"Cinépolis The Harbor", chain:"Cin\u00e9polis", addr:"Av. Prol. Paseo de Montejo esq. Periférico, 97115"},
+{lat:21.06211, lon:-89.64407, name:"Cinépolis Akrópolis", chain:"Cin\u00e9polis", addr:"Calle 74 núm. 430, Fracc. Las Américas, 97302"},
+{lat:20.94097, lon:-89.59187, name:"Cinépolis Plaza Kukulcán", chain:"Cin\u00e9polis", addr:"Calle 99 núm. 300, Ampliación Salvador Alvarado Sur, 97196"},
+{lat:21.00676, lon:-89.68857, name:"Cinépolis Gran Santa Fe Caucel", chain:"Cin\u00e9polis", addr:"Blvd. Chahue s/n, Caucel"},
+{lat:21.03895, lon:-89.63137, name:"Cinemex Galerías Mérida", chain:"Cinemex", addr:"Calle 60 núm. 299, Carr. Mérida-Progreso km 8.5, 97143"},
+{lat:20.99906, lon:-89.57441, name:"Cinemex Macroplaza Mérida", chain:"Cinemex", addr:"Calle 33 núm. 200-A, Itzimná, 97143"},
+{lat:20.99, lon:-89.66194, name:"Cinemex Canek", chain:"Cinemex", addr:"Av. Canek 277, Fracc. Yucalpeten, 97238"},
+{lat:20.95938, lon:-89.64102, name:"Cinemex Itzaes", chain:"Cinemex", addr:"Av. Itzaes 544, Itzaes, 97000"},
+{lat:21.0121, lon:-89.58309, name:"Cinemex Uptown Mérida", chain:"Cinemex", addr:"Plaza Uptown, Av. Correa Rachó 34, 97134"},
+{lat:20.97105, lon:-89.62969, name:"Cinemex Rex Mérida", chain:"Cinemex", addr:"Calle 57 núm. 553-B, Centro, 97121"},
+{lat:21.03304, lon:-89.62999, name:"Cines Siglo XXI", chain:"Otros", addr:"Calle 60 Norte 299, Ex-Cordemex, 97118"}];
+cinemas.forEach(function(c){
+  var color = c.chain === 'Cinépolis' ? '#ADDFF1' : (c.chain === 'Cinemex' ? '#FBAEE9' : '#00FF9D');
+  L.circleMarker([c.lat, c.lon], {radius: 9, color: '#0A050C', weight: 2, fillColor: color, fillOpacity: 1}).addTo(map).bindPopup('<b>'+c.name+'</b><br>'+c.chain+'<br>'+c.addr);
+});
+setTimeout(function(){ map.invalidateSize(); }, 300);
+</script></body></html>
