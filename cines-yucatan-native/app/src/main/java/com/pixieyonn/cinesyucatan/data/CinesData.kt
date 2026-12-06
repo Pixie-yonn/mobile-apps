@@ -1,0 +1,54 @@
+package com.pixieyonn.cinesyucatan.data
+
+data class Cinema(
+    val id: String,
+    val name: String,
+    val chain: String,
+    val address: String,
+    val lat: Double,
+    val lon: Double,
+    val screens: Int,
+    val ticketUrl: String,
+    val ticketLabel: String = "Ver cartelera y comprar boletos"
+)
+
+data class Offer(
+    val chain: String,
+    val title: String,
+    val detail: String,
+    val validity: String
+)
+
+object CinesData {
+    const val CINEMEX_MERIDA_URL = "https://cinemex.com/cartelera/zona-86/merida"
+    const val CINEPOLIS_MERIDA_URL = "https://cinepolis.com/cartelera/merida"
+
+    val CINEMAS = listOf(
+        Cinema("altabrisa", "Cinépolis Altabrisa", "Cinépolis", "Calle 7 núm. 45, Col. Maya, 97134", 21.01877, -89.58501, 10, "https://cinepolis.com/cartelera/merida/cinepolis-vip-merida-altabrisa"),
+        Cinema("las-americas", "Cinépolis Las Américas", "Cinépolis", "Calle 21 núm. 331 x 50 y 52, Plaza Las Américas, Col. Miguel Hidalgo, 97220", 20.99236, -89.64881, 14, CINEPOLIS_MERIDA_URL),
+        Cinema("sendero", "Cinépolis Sendero Mérida", "Cinépolis", "Calle 14 núm. 70, Col. Chuminópolis, 97158", 20.97649, -89.59765, 12, CINEPOLIS_MERIDA_URL),
+        Cinema("la-isla", "Cinépolis La Isla Mérida", "Cinépolis", "Calle 88 núm. 608, Mall La Isla Cabo Norte, Col. del Parque, 97160", 21.05731, -89.59457, 8, CINEPOLIS_MERIDA_URL),
+        Cinema("harbor", "Cinépolis The Harbor", "Cinépolis", "Av. Prol. Paseo de Montejo esq. Periférico Manuel Berzunza, Zona Industrial, 97115", 21.04599, -89.63168, 8, CINEPOLIS_MERIDA_URL),
+        Cinema("akropolis", "Cinépolis Akrópolis", "Cinépolis", "Calle 74 núm. 430 entre 61 y 65, Fracc. Las Américas, 97302", 21.06211, -89.64407, 5, CINEPOLIS_MERIDA_URL),
+        Cinema("kukulcan", "Cinépolis Plaza Kukulcán", "Cinépolis", "Calle 99 núm. 300, Col. Ampliación Salvador Alvarado Sur, 97196", 20.94097, -89.59187, 7, CINEPOLIS_MERIDA_URL),
+        Cinema("caucel", "Cinépolis Gran Santa Fe Caucel", "Cinépolis", "Blvd. Chahue s/n, Caucel", 21.00676, -89.68857, 9, CINEPOLIS_MERIDA_URL),
+        Cinema("galerias", "Cinemex Galerías Mérida", "Cinemex", "Calle 60 núm. 299, Carr. Mérida-Progreso km 8.5, Col. Revolución, 97143", 21.03895, -89.63137, 10, "https://cinemex.com/cine/217/galerias-merida"),
+        Cinema("macroplaza", "Cinemex Macroplaza Mérida", "Cinemex", "Calle 33 núm. 200-A esq. Chichi Suárez, Col. Itzimná Polígono 108, 97143", 20.99906, -89.57441, 10, "https://cinemex.com/cine/219/macroplaza-merida"),
+        Cinema("canek", "Cinemex Canek", "Cinemex", "Av. Canek Calle 59-A núm. 277, Fracc. Yucalpeten, 97238", 20.99, -89.66194, 12, "https://cinemex.com/cine/216/canek"),
+        Cinema("itzaes", "Cinemex Itzaes", "Cinemex", "Av. Itzaes 544, Itzaes, 97000", 20.95938, -89.64102, 7, CINEMEX_MERIDA_URL),
+        Cinema("uptown", "Cinemex Uptown Mérida", "Cinemex", "Plaza Uptown, Av. Correa Rachó 34 x Av. José Vasconcelos, Col. Vista Alegre, 97134", 21.0121, -89.58309, 6, "https://cinemex.com/cine/340/uptown-merida"),
+        Cinema("rex", "Cinemex Rex Mérida", "Cinemex", "Calle 57 núm. 553-B por 72, frente al Parque de Santiago, Centro, 97121", 20.97105, -89.62969, 2, CINEMEX_MERIDA_URL),
+        Cinema("siglo-xxi", "Cines Siglo XXI", "Otros", "Calle 60 Norte 299, Ex-Cordemex, Col. Revolución, 97118", 21.03304, -89.62999, 6, "https://www.google.com/maps/search/?api=1&query=Cines+Siglo+XXI+Merida", "Ver en Google Maps")
+    )
+
+    val OFFERS = listOf(
+        Offer("Cinépolis", "Martes 2x1", "Boletos al 2x1 todos los martes con Club Cinépolis, en todos los formatos.", "Todos los martes · con Club Cinépolis"),
+        Offer("Cinépolis", "Combo Lunes", "2 boletos + palomitas jumbo + 2 refrescos jumbo con Club Cinépolis. El precio varía por cine, verificar en taquilla.", "Todos los lunes · con Club Cinépolis"),
+        Offer("Cinépolis", "2x1 con Mastercard", "Boletos 2x1 pagando con Mastercard en la web o app de Cinépolis, según la promoción vigente.", "Según vigencia · web/app"),
+        Offer("Cinemex", "Martes 2x1", "Boletos al 2x1 todos los martes con Cinemex Loop.", "Todos los martes · con Cinemex Loop"),
+        Offer("Cinemex", "Lunes de combo", "Combo a precio preferencial los lunes con Cinemex Loop: 2 boletos + palomitas grandes + 2 refrescos grandes en salas tradicionales.", "Todos los lunes · con Cinemex Loop"),
+        Offer("Cinemex", "Jueves de combo", "Combo de estreno a precio preferencial los jueves con Cinemex Loop.", "Todos los jueves · con Cinemex Loop"),
+        Offer("Cinemex", "Refill a precio especial", "Refill de palomitas y/o refresco a precio especial para miembros Cinemex Loop.", "Con Cinemex Loop"),
+        Offer("Cinemex", "2x1 con Visa", "Boletos 2x1 en canales digitales de Cinemex (web/app) pagando con Visa. No aplica en IMAX, 3D ni 4D.", "Vigente al 31 dic 2026 · web/app")
+    )
+}

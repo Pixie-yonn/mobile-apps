@@ -1,0 +1,31 @@
+# Cines Yucatán - App Nativa Android (v1 Mérida)
+
+Aplicación nativa Android en Kotlin con Jetpack Compose para encontrar cines en Mérida, Yucatán, ver su ubicación en un mapa, su cartelera y sus ofertas.
+
+## Qué hace la v1
+- **Mapa:** mapa de Mérida con un pin por cada cine (OpenStreetMap + Leaflet, sin llave de API)
+- **Cines:** lista de 15 cines en Mérida con buscador y filtro por cadena (Cinépolis, Cinemex, Otros)
+- **Detalle de cada cine:** dirección, número de salas, botón "Cómo llegar" (Google Maps), botón "Ver cartelera y comprar boletos" que abre la página oficial de ese cine en el navegador, y botón "Ver ofertas"
+- **Ofertas:** ofertas generales verificadas de Cinépolis (Club Cinépolis: martes 2x1, Combo Lunes) y Cinemex (Loop: martes 2x1, lunes y jueves de combo, 2x1 con Visa), con nota de verificar vigencia en taquilla o página oficial
+- **Cartelera:** no se guardan películas ni horarios dentro de la app porque cambian cada semana. Cada cine abre su página oficial actualizada para elegir película, ver horarios y comprar boletos.
+
+## Cines incluidos (15, Mérida)
+Cinépolis: Altabrisa, Las Américas, Sendero, La Isla, The Harbor, Akrópolis, Plaza Kukulcán, Gran Santa Fe Caucel.
+Cinemex: Galerías, Macroplaza, Canek, Itzaes, Uptown, Rex.
+Otros: Cines Siglo XXI.
+Coordenadas de la Secretaría de Cultura (SIC, datos abiertos de complejos cinematográficos de Yucatán).
+
+## Compilar el APK
+Este proyecto se compila en GitHub Actions en la nube, sin necesidad de computadora.
+
+1. En GitHub, crea el archivo `.github/workflows/build-native-apk.yml` con el contenido del workflow de este proyecto (el archivo está en el repo local, la app de GitHub no permite subir workflows por API)
+2. Ve a la pestaña Actions en GitHub
+3. Espera a que termine la corrida "Build Native APK"
+4. Descarga el artefacto `cines-yucatan-native-debug-apk`, extrae el zip y instala `app-debug.apk`
+
+La app usa la misma firma fija que Estatus de Cortinas, así las actualizaciones se instalan encima sin desinstalar ni borrar datos.
+
+## Estructura
+- `app/src/main/java/com/pixieyonn/cinesyucatan/MainActivity.kt` - UI principal en Compose (Mapa, Cines, Ofertas)
+- `app/src/main/java/com/pixieyonn/cinesyucatan/data/CinesData.kt` - Cines, coordenadas, enlaces de cartelera y ofertas
+- `app/src/main/java/com/pixieyonn/cinesyucatan/ui/Theme.kt` - Tema oscuro neón
