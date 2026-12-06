@@ -5,38 +5,38 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-// Neon dark palette — elegant dark with neon accents
-val NeonBackground = Color(0xFF050510)
-val NeonSurface = Color(0xFF12121F)
-val NeonSurfaceVariant = Color(0xFF1A1A2E)
-val NeonSurfaceContainer = Color(0xFF16162A)
-val NeonOnSurface = Color(0xFFF5F5FF)
-val NeonOnSurfaceVariant = Color(0xFFA0A0C0)
-val NeonOutline = Color(0xFF2A2A45)
-val NeonOutlineVariant = Color(0xFF23233A)
+// Paleta v1.1: Black Metal #0A050C + Prestige Mauve #FBAEE9, acentos #ADDFF1 y #003152
+val NeonBackground = Color(0xFF0A050C)
+val NeonSurface = Color(0xFF1C1218)
+val NeonSurfaceVariant = Color(0xFF2A1A24)
+val NeonSurfaceContainer = Color(0xFF221419)
+val NeonOnSurface = Color(0xFFFFF5FA)
+val NeonOnSurfaceVariant = Color(0xFFC2A6B8)
+val NeonOutline = Color(0xFF4A2E3E)
+val NeonOutlineVariant = Color(0xFF331E2A)
 
-val NeonCyan = Color(0xFF00E5FF)
-val NeonMint = Color(0xFF00FF9D)
-val NeonPurple = Color(0xFFB388FF)
-val NeonViolet = Color(0xFF9D6BFF)
-val NeonAmber = Color(0xFFFFAB00)
-val NeonPink = Color(0xFFFF2E9A)
-val NeonRed = Color(0xFFFF3B5C)
-val NeonOnNeon = Color(0xFF050510)
+val NeonCyan = Color(0xFFFBAEE9)
+val NeonMint = Color(0xFFADDFF1)
+val NeonPurple = Color(0xFFADDFF1)
+val NeonViolet = Color(0xFF003152)
+val NeonAmber = Color(0xFFFBAEE9)
+val NeonPink = Color(0xFFFBAEE9)
+val NeonRed = Color(0xFFFF6B81)
+val NeonOnNeon = Color(0xFF0A050C)
 
 private val NeonDarkColors = darkColorScheme(
     primary = NeonCyan,
     onPrimary = NeonOnNeon,
-    primaryContainer = Color(0xFF0F2A33),
-    onPrimaryContainer = Color(0xFF7DEFFF),
+    primaryContainer = Color(0xFF3A1F30),
+    onPrimaryContainer = Color(0xFFFFD6F0),
     secondary = NeonPurple,
     onSecondary = NeonOnNeon,
-    secondaryContainer = Color(0xFF2A1F4A),
-    onSecondaryContainer = Color(0xFFD8C4FF),
+    secondaryContainer = Color(0xFF1A2E44),
+    onSecondaryContainer = Color(0xFFD6EAF8),
     tertiary = NeonPink,
     onTertiary = NeonOnNeon,
-    tertiaryContainer = Color(0xFF3A0F2A),
-    onTertiaryContainer = Color(0xFFFFB3DC),
+    tertiaryContainer = Color(0xFF3A1F30),
+    onTertiaryContainer = Color(0xFFFFD6F0),
     background = NeonBackground,
     onBackground = NeonOnSurface,
     surface = NeonSurface,
@@ -44,14 +44,14 @@ private val NeonDarkColors = darkColorScheme(
     surfaceVariant = NeonSurfaceVariant,
     onSurfaceVariant = NeonOnSurfaceVariant,
     surfaceContainer = NeonSurfaceContainer,
-    surfaceContainerHigh = Color(0xFF1E1E33),
-    surfaceContainerHighest = Color(0xFF24243D),
+    surfaceContainerHigh = Color(0xFF2E1C28),
+    surfaceContainerHighest = Color(0xFF38222E),
     outline = NeonOutline,
     outlineVariant = NeonOutlineVariant,
     error = NeonRed,
     onError = NeonOnNeon,
-    errorContainer = Color(0xFF3A0F1A),
-    onErrorContainer = Color(0xFFFFB3C1)
+    errorContainer = Color(0xFF3A1F30),
+    onErrorContainer = Color(0xFFFFD6F0)
 )
 
 @Composable

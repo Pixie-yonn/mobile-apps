@@ -4,11 +4,14 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.webkit.WebChromeClient
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +45,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -77,10 +82,16 @@ fun directionsUrl(c: Cinema): String {
     return "https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lon}"
 }
 
+// Paleta v1.1: Black Metal #0A050C + Prestige Mauve #FBAEE9, con #ADDFF1 y #003152 de la imagen
+val PinkMauve = Color(0xFFFBAEE9)
+val BlackMetal = Color(0xFF0A050C)
+val PaleBlue = Color(0xFFADDFF1)
+val DeepNavy = Color(0xFF003152)
+
 fun chainColor(chain: String): Color {
     return when (chain) {
-        "Cinépolis" -> Color(0xFF00E5FF)
-        "Cinemex" -> Color(0xFFFF2E9A)
+        "Cinépolis" -> PaleBlue
+        "Cinemex" -> PinkMauve
         else -> Color(0xFF00FF9D)
     }
 }
@@ -93,17 +104,19 @@ fun mapHtml(): String {
     }
     return """
 <!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<style>html,body,#map{height:100%;margin:0;padding:0;background:#050510;}</style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>html,body{height:100%;margin:0;padding:0;background:#e5e3df;}#map{height:100vh;width:100vw;}</style>
 </head><body><div id="map"></div>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script>
+L.Icon.Default.imagePath = 'https://unpkg.com/leaflet@1.9.4/dist/images/';
 var map = L.map('map').setView([20.97, -89.62], 12);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: 'OpenStreetMap'}).addTo(map);
 var cinemas = [$markers];
 cinemas.forEach(function(c){
   L.marker([c.lat, c.lon]).addTo(map).bindPopup('<b>'+c.name+'</b><br>'+c.chain+'<br>'+c.addr);
 });
+setTimeout(function(){ map.invalidateSize(); }, 300);
 </script></body></html>
 """.trimIndent()
 }
@@ -116,18 +129,18 @@ fun CinesApp() {
     var offerChain by remember { mutableStateOf("Todos") }
     val tabs = listOf("Mapa", "Cines", "Ofertas")
 
-    Column(modifier = Modifier.fillMaxSize().background(Color(0xFF050510))) {
+    Column(modifier = Modifier.fillMaxSize().background(Color(0xFF0A050C))) {
         Column(modifier = Modifier.padding(16.dp, 16.dp, 16.dp, 8.dp)) {
             Text("Cines Yucatán", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFFF5F5FF))
-            Text("Mérida · 15 cines · Cinépolis, Cinemex y Siglo XXI", fontSize = 14.sp, color = Color(0xFFA0A0C0))
+            Text("Mérida · 15 cines", fontSize = 14.sp, color = Color(0xFFC2A6B8))
         }
-        TabRow(selectedTabIndex = tab, containerColor = Color(0xFF12121F), contentColor = Color(0xFF00E5FF)) {
+        TabRow(selectedTabIndex = tab, containerColor = Color(0xFF1C1218), contentColor = PinkMauve) {
             tabs.forEachIndexed { i, title ->
                 Tab(selected = tab == i, onClick = { tab = i }, text = { Text(title, fontWeight = FontWeight.Bold) })
             }
         }
         when (tab) {
-            0 -> MapTab(onCinemaClick = { selected = it }, onSeeList = { tab = 1 })
+            0 -> MapTab(onCinemaClick = { selected = it })
             1 -> CinesTab(onCinemaClick = { selected = it })
             2 -> OfertasTab(chainFilter = offerChain, onChainChange = { offerChain = it })
         }
@@ -152,7 +165,7 @@ fun CinesApp() {
                         Button(
                             onClick = { openUrl(context, c.ticketUrl) },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E5FF), contentColor = Color(0xFF050510))
+                            colors = ButtonDefaults.buttonColors(containerColor = PinkMauve, contentColor = Color(0xFF0A050C))
                         ) { Text(c.ticketLabel, fontWeight = FontWeight.Bold) }
                         OutlinedButton(onClick = { openUrl(context, directionsUrl(c)) }, modifier = Modifier.fillMaxWidth()) { Text("Cómo llegar") }
                         OutlinedButton(
@@ -174,32 +187,42 @@ fun CinesApp() {
 }
 
 @Composable
-fun MapTab(onCinemaClick: (Cinema) -> Unit, onSeeList: () -> Unit) {
+fun MapTab(onCinemaClick: (Cinema) -> Unit) {
     val context = LocalContext.current
-    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Toca un pin para ver el cine. Toca un cine de la lista para ver su cartelera y comprar boletos.", fontSize = 13.sp, color = Color(0xFFA0A0C0))
+    var mapKey by remember { mutableIntStateOf(0) }
+    Column(modifier = Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Toca un pin para ver el cine. Toca un cine de la lista para ver su cartelera y comprar boletos.", fontSize = 13.sp, color = Color(0xFFC2A6B8))
         Box(
-            modifier = Modifier.fillMaxWidth().height(420.dp).border(1.5.dp, Color(0xFF00E5FF), RoundedCornerShape(18.dp))
+            modifier = Modifier.fillMaxWidth().height(380.dp).border(1.5.dp, PinkMauve, RoundedCornerShape(18.dp))
         ) {
-            AndroidView(
-                factory = { ctx ->
-                    WebView(ctx).apply {
-                        settings.javaScriptEnabled = true
-                        settings.domStorageEnabled = true
-                        webViewClient = WebViewClient()
-                        loadDataWithBaseURL("https://tile.openstreetmap.org/", mapHtml(), "text/html", "utf-8", null)
-                    }
-                },
-                modifier = Modifier.fillMaxSize()
-            )
+            key(mapKey) {
+                AndroidView(
+                    factory = { ctx ->
+                        WebView(ctx).apply {
+                            settings.javaScriptEnabled = true
+                            settings.domStorageEnabled = true
+                            settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+                            webChromeClient = WebChromeClient()
+                            webViewClient = WebViewClient()
+                            setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
+                            loadDataWithBaseURL("https://cdnjs.cloudflare.com/", mapHtml(), "text/html", "utf-8", null)
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { mapKey++ }, modifier = Modifier.weight(1f)) { Text("Recargar mapa") }
+            OutlinedButton(onClick = { openUrl(context, "https://www.google.com/maps/search/?api=1&query=cines+Merida+Yucatan") }, modifier = Modifier.weight(1f)) { Text("Abrir en Google Maps") }
         }
         Text("Cines en Mérida", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF5F5FF))
-        CinesData.CINEMAS.forEach { c ->
-            CinemaRow(c = c, onClick = { onCinemaClick(c) })
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.weight(1f)) {
+            items(CinesData.CINEMAS) { c ->
+                CinemaRow(c = c, onClick = { onCinemaClick(c) })
+            }
         }
-        Button(onClick = onSeeList, modifier = Modifier.fillMaxWidth()) { Text("Ver lista completa") }
-        Spacer(modifier = Modifier.height(16.dp))
-        Text("Mapa: OpenStreetMap. La cartelera cambia cada semana, por eso cada cine abre su página oficial actualizada.", fontSize = 12.sp, color = Color(0xFFA0A0C0))
+        Text("Mapa: OpenStreetMap. Si el mapa sale en blanco, revisa tu internet o toca Recargar mapa.", fontSize = 12.sp, color = Color(0xFFC2A6B8))
     }
 }
 
@@ -220,13 +243,13 @@ fun CinesTab(onCinemaClick: (Cinema) -> Unit) {
             singleLine = true
         )
         Spacer(modifier = Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("Todos", "Cinépolis", "Cinemex", "Otros").forEach { f ->
                 FilterChip(selected = filter == f, onClick = { filter = f }, label = { Text(f) })
             }
         }
         Spacer(modifier = Modifier.height(10.dp))
-        Text("${filtered.size} cines", fontWeight = FontWeight.Bold, color = Color(0xFFA0A0C0))
+        Text("${filtered.size} cines", fontWeight = FontWeight.Bold, color = Color(0xFFC2A6B8))
         Spacer(modifier = Modifier.height(8.dp))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(filtered) { c ->
@@ -241,16 +264,16 @@ fun CinemaRow(c: Cinema, onClick: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth().clickable { onClick() },
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF12121F)),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF1C1218)),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(c.name, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF5F5FF), modifier = Modifier.weight(1f))
-                Text(c.chain, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = chainColor(c.chain))
+            Text(c.name, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF5F5FF), modifier = Modifier.fillMaxWidth())
+            Box(modifier = Modifier.background(chainColor(c.chain), RoundedCornerShape(999.dp)).padding(horizontal = 10.dp, vertical = 3.dp)) {
+                Text(c.chain, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF0A050C))
             }
-            Text(c.address, fontSize = 13.sp, color = Color(0xFFA0A0C0))
-            Text("${c.screens} salas · Toca para ver cartelera y comprar boletos", fontSize = 12.sp, color = Color(0xFF00E5FF), fontWeight = FontWeight.SemiBold)
+            Text(c.address, fontSize = 13.sp, color = Color(0xFFC2A6B8))
+            Text("${c.screens} salas · Toca para ver cartelera y comprar boletos", fontSize = 12.sp, color = PinkMauve, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -260,9 +283,9 @@ fun OfertasTab(chainFilter: String, onChainChange: (String) -> Unit) {
     val context = LocalContext.current
     val filtered = if (chainFilter == "Todos") CinesData.OFFERS else CinesData.OFFERS.filter { it.chain == chainFilter }
     Column(modifier = Modifier.fillMaxSize().padding(14.dp)) {
-        Text("Ofertas generales, verificar vigencia y condiciones en taquilla o en la página oficial. Los precios varían por cine y formato.", fontSize = 13.sp, color = Color(0xFFA0A0C0))
+        Text("Ofertas generales, verificar vigencia y condiciones en taquilla o en la página oficial. Los precios varían por cine y formato.", fontSize = 13.sp, color = Color(0xFFC2A6B8))
         Spacer(modifier = Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("Todos", "Cinépolis", "Cinemex").forEach { f ->
                 FilterChip(selected = chainFilter == f, onClick = { onChainChange(f) }, label = { Text(f) })
             }
@@ -273,13 +296,13 @@ fun OfertasTab(chainFilter: String, onChainChange: (String) -> Unit) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF12121F))
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1C1218))
                 ) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(o.chain, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = chainColor(o.chain))
                         Text(o.title, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF5F5FF))
                         Text(o.detail, fontSize = 14.sp, color = Color(0xFFE8E8FF))
-                        Text(o.validity, fontSize = 12.sp, color = Color(0xFFA0A0C0), fontWeight = FontWeight.SemiBold)
+                        Text(o.validity, fontSize = 12.sp, color = Color(0xFFC2A6B8), fontWeight = FontWeight.SemiBold)
                     }
                 }
             }

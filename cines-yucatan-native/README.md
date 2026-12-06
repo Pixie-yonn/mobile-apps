@@ -2,6 +2,12 @@
 
 Aplicación nativa Android en Kotlin con Jetpack Compose para encontrar cines en Mérida, Yucatán, ver su ubicación en un mapa, su cartelera y sus ofertas.
 
+## v1.1 (2026-12-05)
+- Mapa arreglado: Leaflet por CDN, WebView fuera del scroll, con botón Recargar mapa y Abrir en Google Maps
+- Filtros con scroll horizontal para que "Otros" ya no se parta en letras
+- Tarjetas de cine con nombre a todo lo ancho y cadena como píldora
+- Nuevos colores: Black Metal #0A050C + Prestige Mauve #FBAEE9, acentos #ADDFF1 y #003152
+
 ## Qué hace la v1
 - **Mapa:** mapa de Mérida con un pin por cada cine (OpenStreetMap + Leaflet, sin llave de API)
 - **Cines:** lista de 15 cines en Mérida con buscador y filtro por cadena (Cinépolis, Cinemex, Otros)
