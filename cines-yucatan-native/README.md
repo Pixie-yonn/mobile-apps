@@ -2,6 +2,9 @@
 
 Aplicación nativa Android en Kotlin con Jetpack Compose para encontrar cines en Mérida, Yucatán, ver su ubicación en un mapa, su cartelera y sus ofertas.
 
+## v1.5 (2026-12-05)
+- Mapa nativo: después de 4 intentos el WebView/Leaflet nunca llegó a ejecutar JavaScript en el teléfono (caja gris sin mensaje de error ni controles de Leaflet, o sea el script ni arrancaba). Se eliminó el WebView por completo. El mapa ahora es un Canvas nativo de Compose: fondo claro con calles, 15 pines de color por cadena con nombre, tocar un pin abre el detalle del cine, leyenda Cinépolis/Cinemex/Otros. No depende de internet, JavaScript ni mosaicos. Para calles reales y cómo llegar sigue el botón Google Maps. map.html queda en assets sin usarse.
+
 ## v1.4 (2026-12-05)
 - Códigos del mapa revisados y aplicados (aportados por el usuario): MapTab con logs en Logcat (onConsoleMessage/onReceivedError), clip en esquinas redondeadas; map.html con initMap() en DOMContentLoaded, onerror con línea, validación lat/lon, y los 15 cines completos. Correcciones aplicadas en revisión: window.map = map para que el invalidateSize() de Kotlin funcione, y chequeo de document.readyState para que initMap corra aunque el script cargue tarde.
 
