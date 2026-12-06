@@ -275,6 +275,8 @@ fun MovieDetailDialog(
 fun PeliculasTab(movies: List<MovieEntry>, onMoviesChange: (List<MovieEntry>) -> Unit) {
     val context = LocalContext.current
     var showAdd by remember { mutableStateOf(false) }
+    var showScan by remember { mutableStateOf(false) }
+    var pendingScan by remember { mutableStateOf(false) }
     var detail by remember { mutableStateOf<MovieEntry?>(null) }
     var newPhoto by remember { mutableStateOf<File?>(null) }
     var photoTarget by remember { mutableStateOf<String?>(null) }
@@ -306,7 +308,14 @@ fun PeliculasTab(movies: List<MovieEntry>, onMoviesChange: (List<MovieEntry>) ->
         takePictureLauncher.launch(uri)
     }
     val cameraPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) launchCamera() else cameraHint = true
+        if (granted) {
+            if (pendingScan) {
+                pendingScan = false
+                showScan = true
+            } else {
+                launchCamera()
+            }
+        } else cameraHint = true
     }
     val pickImageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -339,16 +348,47 @@ fun PeliculasTab(movies: List<MovieEntry>, onMoviesChange: (List<MovieEntry>) ->
     val pending = movies.filter { !it.watched }.sortedByDescending { it.addedAt }
     val watched = movies.filter { it.watched }.sortedByDescending { it.addedAt }
 
-    Column(modifier = Modifier.fillMaxSize().padding(14.dp)) {
+    if (showScan) {
+        ScanPosterScreen(
+            onPosterPicked = { title, file ->
+                val entry = MovieEntry(
+                    id = UUID.randomUUID().toString(),
+                    title = title,
+                    cinema = "",
+                    posterFile = file.name,
+                    watched = false,
+                    rating = 0,
+                    note = "",
+                    addedAt = System.currentTimeMillis()
+                )
+                onMoviesChange(movies + entry)
+                showScan = false
+            },
+            onCancel = { showScan = false }
+        )
+    } else Column(modifier = Modifier.fillMaxSize().padding(14.dp)) {
         Text(
             "Guarda las películas que quieres ver con la foto del póster, y califica las que ya viste.",
             fontSize = 13.sp, color = Color(0xFFC2A6B8)
         )
         Spacer(modifier = Modifier.height(10.dp))
-        Button(
-            onClick = { newPhoto = null; showAdd = true },
-            modifier = Modifier.fillMaxWidth()
-        ) { Text("Agregar película") }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = { newPhoto = null; showAdd = true },
+                modifier = Modifier.weight(1f)
+            ) { Text("Agregar película", maxLines = 1, fontSize = 13.sp) }
+            OutlinedButton(
+                onClick = {
+                    val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+                    if (granted) showScan = true
+                    else {
+                        pendingScan = true
+                        cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                    }
+                },
+                modifier = Modifier.weight(1f)
+            ) { Text("Escanear póster", maxLines = 1, fontSize = 13.sp) }
+        }
         if (cameraHint) {
             Spacer(modifier = Modifier.height(8.dp))
             Text("Sin permiso de cámara. Puedes elegir la foto de la galería.", fontSize = 13.sp, color = Color(0xFFFFD54F))

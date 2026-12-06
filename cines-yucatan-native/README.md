@@ -5,6 +5,9 @@ Aplicación nativa Android en Kotlin con Jetpack Compose para encontrar cines en
 ## v1.6.1 (2026-12-05)
 - Corrección de la v1.6: faltaba el import de AndroidView (la compilación fallaba) y el mapa estaba dentro de un scroll vertical que le robaba el gesto de moverlo arriba/abajo. Ahora el mapa queda fijo arriba con todos sus gestos y solo la lista de cines hace scroll abajo.
 
+## v2.5 (2026-12-06)
+- **Escanear póster (nuevo botón en Mis películas):** abre la cámara en vivo; ML Kit lee el texto del póster y muestra las líneas detectadas. Tocas el texto que sea el título y la app busca su póster oficial en TMDB para que elijas cuál usar. También se puede escribir el título a mano y buscarlo. La película se guarda en Pendientes con su póster oficial. Requiere internet y la llave gratuita de TMDB (va dentro de la app). La foto manual sigue disponible como respaldo.
+
 ## v2.4 (2026-12-06)
 - **Mis películas (nueva pestaña):** diario personal de cine. "Agregar película" con nombre, cine (opcional) y foto del póster: "Tomar foto" con la cámara o "De galería". Las películas quedan en "Pendientes"; al tocar una se abre su detalle para marcarla "Ya la vi", ponerle de 1 a 5 estrellas y escribir cómo estuvo. La lista muestra "Pendientes" y "Ya las vi" por separado, y todo se guarda en el teléfono (movies.json y las fotos en filesDir/posters/), así que no se pierde al cerrar la app. Las fotos se guardan reducidas al mostrarlas para no gastar memoria.
 

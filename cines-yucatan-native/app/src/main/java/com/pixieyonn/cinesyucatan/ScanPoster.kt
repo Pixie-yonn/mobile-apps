@@ -1,0 +1,365 @@
+package com.pixieyonn.cinesyucatan
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.os.Handler
+import android.os.Looper
+import androidx.activity.ComponentActivity
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageAnalysis
+import androidx.camera.core.Preview
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import com.pixieyonn.cinesyucatan.data.postersDir
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.util.UUID
+
+// Llave gratuita de TMDB (v3 auth) para buscar pósters oficiales.
+// Es una llave gratis y revocable; va dentro de la app porque el APK
+// la necesita para llamar a TMDB directamente.
+private const val TMDB_API_KEY = "e679d72949995523ed2ae61e3a4d5570"
+
+data class TmdbMovie(
+    val title: String,
+    val year: String,
+    val posterPath: String
+)
+
+fun searchTmdb(query: String, onResult: (List<TmdbMovie>) -> Unit) {
+    Thread {
+        try {
+            val encoded = URLEncoder.encode(query, "UTF-8")
+            val url = URL(
+                "https://api.themoviedb.org/3/search/movie" +
+                    "?api_key=$TMDB_API_KEY&language=es-MX&query=$encoded&page=1&include_adult=false"
+            )
+            val conn = url.openConnection() as HttpURLConnection
+            conn.connectTimeout = 15000
+            conn.readTimeout = 15000
+            val text = conn.inputStream.bufferedReader().readText()
+            val arr = JSONObject(text).optJSONArray("results")
+            val list = mutableListOf<TmdbMovie>()
+            for (i in 0 until (arr?.length() ?: 0)) {
+                val o = arr.getJSONObject(i)
+                val poster = o.optString("poster_path")
+                if (poster.isBlank()) continue
+                list.add(
+                    TmdbMovie(
+                        title = o.optString("title"),
+                        year = o.optString("release_date").take(4),
+                        posterPath = poster
+                    )
+                )
+                if (list.size >= 5) break
+            }
+            Handler(Looper.getMainLooper()).post { onResult(list) }
+        } catch (e: Exception) {
+            Handler(Looper.getMainLooper()).post { onResult(emptyList()) }
+        }
+    }.start()
+}
+
+fun downloadTmdbPoster(context: Context, posterPath: String, onDone: (File?) -> Unit) {
+    Thread {
+        try {
+            val url = URL("https://image.tmdb.org/t/p/w500$posterPath")
+            val conn = url.openConnection() as HttpURLConnection
+            conn.connectTimeout = 15000
+            conn.readTimeout = 15000
+            val file = File(postersDir(context), "poster_${UUID.randomUUID()}.jpg")
+            conn.inputStream.use { input ->
+                file.outputStream().use { output -> input.copyTo(output) }
+            }
+            Handler(Looper.getMainLooper()).post { onDone(file) }
+        } catch (e: Exception) {
+            Handler(Looper.getMainLooper()).post { onDone(null) }
+        }
+    }.start()
+}
+
+@Composable
+fun TmdbThumb(posterPath: String, modifier: Modifier) {
+    var bitmap by remember(posterPath) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(posterPath) {
+        Thread {
+            try {
+                val url = URL("https://image.tmdb.org/t/p/w185$posterPath")
+                val conn = url.openConnection() as HttpURLConnection
+                conn.connectTimeout = 15000
+                conn.readTimeout = 15000
+                val bmp = BitmapFactory.decodeStream(conn.inputStream)
+                Handler(Looper.getMainLooper()).post { bitmap = bmp }
+            } catch (e: Exception) {
+            }
+        }.start()
+    }
+    val bmp = bitmap
+    if (bmp != null) {
+        Image(
+            bitmap = bmp.asImageBitmap(),
+            contentDescription = "Póster de la película",
+            modifier = modifier.clip(RoundedCornerShape(8.dp)),
+            contentScale = ContentScale.Crop
+        )
+    } else {
+        Box(modifier = modifier.background(Color(0xFF2A1A24), RoundedCornerShape(8.dp)))
+    }
+}
+
+@Composable
+fun ScanPosterScreen(
+    onPosterPicked: (String, File) -> Unit,
+    onCancel: () -> Unit
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = context as ComponentActivity
+    var detectedLines by remember { mutableStateOf<List<String>>(emptyList()) }
+    var query by remember { mutableStateOf("") }
+    var searching by remember { mutableStateOf(false) }
+    var searchError by remember { mutableStateOf(false) }
+    var downloading by remember { mutableStateOf(false) }
+    var results by remember { mutableStateOf<List<TmdbMovie>>(emptyList()) }
+    var lastRun by remember { mutableStateOf(0L) }
+
+    val recognizer = remember { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
+    val previewView = remember { PreviewView(context) }
+
+    fun onLinesDetected(lines: List<String>) {
+        val clean = lines.map { it.trim() }.filter { it.length >= 2 }.distinct().take(8)
+        if (clean != detectedLines) detectedLines = clean
+    }
+
+    fun runSearch(q: String) {
+        val clean = q.trim()
+        if (clean.isEmpty()) return
+        searching = true
+        searchError = false
+        results = emptyList()
+        searchTmdb(clean) { list ->
+            searching = false
+            if (list.isEmpty()) searchError = true else results = list
+        }
+    }
+
+    fun pickResult(movie: TmdbMovie) {
+        downloading = true
+        downloadTmdbPoster(context, movie.posterPath) { file ->
+            downloading = false
+            if (file != null) onPosterPicked(movie.title, file)
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
+        cameraProviderFuture.addListener(
+            {
+                try {
+                    val cameraProvider = cameraProviderFuture.get()
+                    val preview = Preview.Builder().build().also {
+                        it.surfaceProvider = previewView.surfaceProvider
+                    }
+                    val analysis = ImageAnalysis.Builder()
+                        .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                        .build()
+                    analysis.setAnalyzer(
+                        ContextCompat.getMainExecutor(context),
+                        ImageAnalysis.Analyzer { proxy ->
+                            val now = System.currentTimeMillis()
+                            if (now - lastRun < 1200) {
+                                proxy.close()
+                                return@Analyzer
+                            }
+                            lastRun = now
+                            val mediaImage = proxy.image
+                            if (mediaImage == null) {
+                                proxy.close()
+                                return@Analyzer
+                            }
+                            val inputImage = InputImage.fromMediaImage(
+                                mediaImage,
+                                proxy.imageInfo.rotationDegrees
+                            )
+                            recognizer.process(inputImage)
+                                .addOnSuccessListener { visionText ->
+                                    val lines = visionText.textBlocks
+                                        .flatMap { block -> block.lines }
+                                        .map { it.text }
+                                    onLinesDetected(lines)
+                                }
+                                .addOnCompleteListener { proxy.close() }
+                        }
+                    )
+                    cameraProvider.unbindAll()
+                    cameraProvider.bindToLifecycle(
+                        lifecycleOwner,
+                        CameraSelector.DEFAULT_BACK_CAMERA,
+                        preview,
+                        analysis
+                    )
+                } catch (e: Exception) {
+                }
+            },
+            ContextCompat.getMainExecutor(context)
+        )
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            try {
+                ProcessCameraProvider.getInstance(context).get().unbindAll()
+            } catch (e: Exception) {
+            }
+            recognizer.close()
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxSize().padding(14.dp)) {
+        Text("Escanear póster", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF5F5FF))
+        Text(
+            "Apunta la cámara al título de la película. Toca el texto que sea el título y te busco su póster oficial.",
+            fontSize = 13.sp, color = Color(0xFFC2A6B8)
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(300.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .border(1.5.dp, PinkMauve, RoundedCornerShape(18.dp))
+        ) {
+            AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = { Text("O escribe el título…") },
+                modifier = Modifier.weight(1f),
+                singleLine = true
+            )
+            Button(
+                enabled = query.isNotBlank() && !searching,
+                onClick = { runSearch(query) }
+            ) { Text("Buscar") }
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        if (searching) {
+            Text("Buscando póster…", fontSize = 14.sp, color = PinkMauve, fontWeight = FontWeight.Bold)
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+        if (downloading) {
+            Text("Descargando póster…", fontSize = 14.sp, color = PinkMauve, fontWeight = FontWeight.Bold)
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+        if (searchError) {
+            Text(
+                "No encontré el póster. Revisa el título o agrégala con foto manual.",
+                fontSize = 14.sp, color = Color(0xFFFFD54F)
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+        LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (results.isNotEmpty()) {
+                item {
+                    Text("Elige el póster", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF5F5FF))
+                }
+                items(results) { movie ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth().clickable { pickResult(movie) },
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF1C1218))
+                    ) {
+                        Row(modifier = Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            TmdbThumb(posterPath = movie.posterPath, modifier = Modifier.width(54.dp).height(81.dp))
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(movie.title, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF5F5FF))
+                                if (movie.year.isNotBlank()) {
+                                    Text(movie.year, fontSize = 13.sp, color = Color(0xFFC2A6B8))
+                                }
+                                Text("Toca para usar este póster", fontSize = 12.sp, color = PinkMauve, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+                }
+            } else if (detectedLines.isNotEmpty()) {
+                item {
+                    Text("Texto que veo en el póster", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF5F5FF))
+                }
+                items(detectedLines) { line ->
+                    OutlinedButton(
+                        onClick = {
+                            query = line
+                            runSearch(line)
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(line, maxLines = 1, fontWeight = FontWeight.Bold)
+                    }
+                }
+            } else {
+                item {
+                    Text(
+                        "Apunta al póster y espera un momento a que lea el título…",
+                        fontSize = 14.sp, color = Color(0xFFC2A6B8)
+                    )
+                }
+            }
+            item { Spacer(modifier = Modifier.height(16.dp)) }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) {
+            Text("Cancelar")
+        }
+    }
+}
