@@ -13,6 +13,16 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.drawable.BitmapDrawable
+import android.Manifest
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Looper
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
+import androidx.core.content.ContextCompat
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -103,12 +113,97 @@ fun chainColor(chain: String): Color {
     }
 }
 
+fun distanceKm(from: GeoPoint, c: Cinema): Double {
+    val out = FloatArray(1)
+    Location.distanceBetween(from.latitude, from.longitude, c.lat, c.lon, out)
+    return (out[0] / 1000.0)
+}
+
+fun userDotDrawable(context: Context): BitmapDrawable {
+    val bitmap = Bitmap.createBitmap(72, 72, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val paint = Paint().apply { isAntiAlias = true }
+    paint.color = android.graphics.Color.parseColor("#1E88E5")
+    canvas.drawCircle(36f, 36f, 30f, paint)
+    paint.color = android.graphics.Color.WHITE
+    paint.style = Paint.Style.STROKE
+    paint.strokeWidth = 6f
+    canvas.drawCircle(36f, 36f, 30f, paint)
+    return BitmapDrawable(context.resources, bitmap)
+}
+
+fun fetchUserLocation(context: Context, onResult: (GeoPoint?) -> Unit) {
+    val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+    val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+    var best: Location? = null
+    for (pr in providers) {
+        try {
+            val last = lm.getLastKnownLocation(pr)
+            if (last != null && (best == null || last.time > best.time)) best = last
+        } catch (e: SecurityException) { }
+    }
+    if (best != null) {
+        onResult(GeoPoint(best.latitude, best.longitude))
+        return
+    }
+    var done = false
+    val listener = object : LocationListener {
+        override fun onLocationChanged(location: Location) {
+            if (done) return
+            done = true
+            try { lm.removeUpdates(this) } catch (e: Exception) { }
+            onResult(GeoPoint(location.latitude, location.longitude))
+        }
+    }
+    for (pr in providers) {
+        try { lm.requestSingleUpdate(pr, listener, Looper.getMainLooper()) } catch (e: Exception) { }
+    }
+}
+
 @Composable
 fun CinesApp() {
     val context = LocalContext.current
     var tab by remember { mutableStateOf(0) }
     var selected by remember { mutableStateOf<Cinema?>(null) }
     var offerChain by remember { mutableStateOf("Todos") }
+    var userLocation by remember { mutableStateOf<GeoPoint?>(null) }
+    var locationStatus by remember { mutableStateOf("") }
+    val locationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { result ->
+        if (result.values.any { it }) {
+            locationStatus = "Buscando tu ubicación…"
+            fetchUserLocation(context) { loc ->
+                if (loc != null) {
+                    userLocation = loc
+                    locationStatus = ""
+                } else {
+                    locationStatus = "No se pudo obtener tu ubicación. Prende el GPS e inténtalo de nuevo."
+                }
+            }
+        } else {
+            locationStatus = "Sin permiso de ubicación no puedo calcular la distancia."
+        }
+    }
+    fun requestLocation() {
+        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            locationStatus = "Buscando tu ubicación…"
+            fetchUserLocation(context) { loc ->
+                if (loc != null) {
+                    userLocation = loc
+                    locationStatus = ""
+                } else {
+                    locationStatus = "No se pudo obtener tu ubicación. Prende el GPS e inténtalo de nuevo."
+                }
+            }
+        } else {
+            locationLauncher.launch(
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+            )
+        }
+    }
     val tabs = listOf("Mapa", "Cines", "Ofertas")
 
     Column(modifier = Modifier.fillMaxSize().background(Color(0xFF0A050C))) {
@@ -122,8 +217,8 @@ fun CinesApp() {
             }
         }
         when (tab) {
-            0 -> MapTab(onCinemaClick = { selected = it })
-            1 -> CinesTab(onCinemaClick = { selected = it })
+            0 -> MapTab(onCinemaClick = { selected = it }, userLocation = userLocation)
+            1 -> CinesTab(onCinemaClick = { selected = it }, userLocation = userLocation, locationStatus = locationStatus, onRequestLocation = { requestLocation() })
             2 -> OfertasTab(chainFilter = offerChain, onChainChange = { offerChain = it })
         }
     }
@@ -140,6 +235,10 @@ fun CinesApp() {
                     Text(c.address, color = MaterialTheme.colorScheme.secondary)
                     Spacer(modifier = Modifier.height(8.dp))
                     Text("${c.screens} salas", fontWeight = FontWeight.SemiBold)
+                    if (userLocation != null) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(String.format("%.1f km de tu ubicación", distanceKm(userLocation!!, c)), fontWeight = FontWeight.Bold, color = PinkMauve)
+                    }
                     Spacer(modifier = Modifier.height(16.dp))
                     Text("Para ver qué película quieres ver, sus horarios y comprar tus boletos, la app te lleva a la página oficial de ese cine.", fontSize = 13.sp, color = MaterialTheme.colorScheme.secondary)
                     Spacer(modifier = Modifier.height(12.dp))
@@ -169,7 +268,7 @@ fun CinesApp() {
 }
 
 @Composable
-fun MapTab(onCinemaClick: (Cinema) -> Unit) {
+fun MapTab(onCinemaClick: (Cinema) -> Unit, userLocation: GeoPoint? = null) {
     val context = LocalContext.current
     // El mapa queda fijo arriba, fuera de cualquier scroll, para que osmdroid
     // reciba todos los gestos (mover arriba/abajo, zoom). Solo la lista hace scroll.
@@ -184,7 +283,7 @@ fun MapTab(onCinemaClick: (Cinema) -> Unit) {
             fontSize = 13.sp,
             color = Color(0xFFC2A6B8)
         )
-        OsmdroidMap(onCinemaClick = onCinemaClick)
+        OsmdroidMap(onCinemaClick = onCinemaClick, userLocation = userLocation)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
                 onClick = {
@@ -210,7 +309,7 @@ fun MapTab(onCinemaClick: (Cinema) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             items(CinesData.CINEMAS) { c ->
-                CinemaRow(c = c, onClick = { onCinemaClick(c) })
+                CinemaRow(c = c, onClick = { onCinemaClick(c) }, distanceKm = userLocation?.let { distanceKm(it, c) })
             }
             item {
                 Button(onClick = { openUrl(context, "https://www.google.com/maps/search/?api=1&query=cines+Merida+Yucatan") }, modifier = Modifier.fillMaxWidth()) { Text("Ver todos en Google Maps") }
@@ -260,7 +359,7 @@ fun logoPinDrawable(context: Context, chain: String): BitmapDrawable {
 }
 
 @Composable
-fun OsmdroidMap(onCinemaClick: (Cinema) -> Unit) {
+fun OsmdroidMap(onCinemaClick: (Cinema) -> Unit, userLocation: GeoPoint? = null) {
     val context = LocalContext.current
     val click by rememberUpdatedState(onCinemaClick)
     val mapView = remember {
@@ -268,7 +367,7 @@ fun OsmdroidMap(onCinemaClick: (Cinema) -> Unit) {
             context,
             context.getSharedPreferences("osmdroid", Context.MODE_PRIVATE)
         )
-        Configuration.getInstance().userAgentValue = "CinesYucatan/1.7"
+        Configuration.getInstance().userAgentValue = "CinesYucatan/1.8"
         MapView(context).apply {
             setTileSource(TileSourceFactory.MAPNIK)
             setMultiTouchControls(true)
@@ -293,6 +392,19 @@ fun OsmdroidMap(onCinemaClick: (Cinema) -> Unit) {
         mapView.onResume()
         onDispose { mapView.onPause() }
     }
+    var userMarker by remember { mutableStateOf<Marker?>(null) }
+    LaunchedEffect(userLocation) {
+        val loc = userLocation ?: return@LaunchedEffect
+        userMarker?.let { mapView.overlays.remove(it) }
+        val m = Marker(mapView)
+        m.position = loc
+        m.title = "Estoy aquí"
+        m.icon = userDotDrawable(context)
+        m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+        mapView.overlays.add(m)
+        userMarker = m
+        mapView.invalidate()
+    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -308,12 +420,23 @@ fun OsmdroidMap(onCinemaClick: (Cinema) -> Unit) {
 }
 
 @Composable
-fun CinesTab(onCinemaClick: (Cinema) -> Unit) {
+fun CinesTab(
+    onCinemaClick: (Cinema) -> Unit,
+    userLocation: GeoPoint? = null,
+    locationStatus: String = "",
+    onRequestLocation: () -> Unit = {}
+) {
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("Todos") }
-    val filtered = CinesData.CINEMAS.filter { c ->
+    var sortByDistance by remember { mutableStateOf(false) }
+    val base = CinesData.CINEMAS.filter { c ->
         (filter == "Todos" || c.chain == filter) &&
             (query.isBlank() || c.name.contains(query, ignoreCase = true) || c.address.contains(query, ignoreCase = true))
+    }
+    val filtered = if (sortByDistance && userLocation != null) {
+        base.sortedBy { distanceKm(userLocation, it) }
+    } else {
+        base
     }
     Column(modifier = Modifier.fillMaxSize().padding(14.dp)) {
         OutlinedTextField(
@@ -330,18 +453,48 @@ fun CinesTab(onCinemaClick: (Cinema) -> Unit) {
             }
         }
         Spacer(modifier = Modifier.height(10.dp))
-        Text("${filtered.size} cines", fontWeight = FontWeight.Bold, color = Color(0xFFC2A6B8))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = {
+                    if (userLocation == null) {
+                        sortByDistance = true
+                        onRequestLocation()
+                    } else {
+                        sortByDistance = !sortByDistance
+                    }
+                },
+                modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (sortByDistance) PinkMauve else Color(0xFF1C1218),
+                    contentColor = if (sortByDistance) Color(0xFF0A050C) else PinkMauve
+                )
+            ) { Text("Cerca de mí", maxLines = 1) }
+            OutlinedButton(
+                onClick = { onRequestLocation() },
+                modifier = Modifier.weight(1f)
+            ) { Text("Actualizar ubicación", maxLines = 1) }
+        }
+        if (locationStatus.isNotBlank()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(locationStatus, fontSize = 13.sp, color = Color(0xFFC2A6B8))
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+            if (sortByDistance && userLocation != null) "${filtered.size} cines, del más cercano al más lejano"
+            else "${filtered.size} cines",
+            fontWeight = FontWeight.Bold, color = Color(0xFFC2A6B8)
+        )
         Spacer(modifier = Modifier.height(8.dp))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(filtered) { c ->
-                CinemaRow(c = c, onClick = { onCinemaClick(c) })
+                CinemaRow(c = c, onClick = { onCinemaClick(c) }, distanceKm = userLocation?.let { distanceKm(it, c) })
             }
         }
     }
 }
 
 @Composable
-fun CinemaRow(c: Cinema, onClick: () -> Unit) {
+fun CinemaRow(c: Cinema, onClick: () -> Unit, distanceKm: Double? = null) {
     Card(
         modifier = Modifier.fillMaxWidth().clickable { onClick() },
         shape = RoundedCornerShape(18.dp),
@@ -354,7 +507,11 @@ fun CinemaRow(c: Cinema, onClick: () -> Unit) {
                 Text(c.chain, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF0A050C))
             }
             Text(c.address, fontSize = 13.sp, color = Color(0xFFC2A6B8))
-            Text("${c.screens} salas · Toca para ver cartelera y comprar boletos", fontSize = 12.sp, color = PinkMauve, fontWeight = FontWeight.SemiBold)
+            Text(
+                if (distanceKm != null) String.format("%.1f km · %d salas · Toca para ver cartelera y comprar boletos", distanceKm, c.screens)
+                else "${c.screens} salas · Toca para ver cartelera y comprar boletos",
+                fontSize = 12.sp, color = PinkMauve, fontWeight = FontWeight.SemiBold
+            )
         }
     }
 }

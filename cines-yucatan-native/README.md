@@ -5,6 +5,9 @@ Aplicación nativa Android en Kotlin con Jetpack Compose para encontrar cines en
 ## v1.6.1 (2026-12-05)
 - Corrección de la v1.6: faltaba el import de AndroidView (la compilación fallaba) y el mapa estaba dentro de un scroll vertical que le robaba el gesto de moverlo arriba/abajo. Ahora el mapa queda fijo arriba con todos sus gestos y solo la lista de cines hace scroll abajo.
 
+## v1.8 (2026-12-06)
+- Cines cerca de mí: botón en la pestaña Cines que pide permiso de ubicación (GPS), obtiene tu posición con LocationManager y ordena los cines del más cercano al más lejano, mostrando la distancia en km en cada tarjeta y en el detalle del cine. Botón Actualizar ubicación para refrescarla. En el mapa sale un punto azul con 'Estoy aquí'. Sin permiso o sin GPS, la app lo dice y sigue funcionando normal.
+
 ## v1.7 (2026-12-05)
 - Pines con logo: ya no son el pin verde de osmdroid. Cada pin se dibuja en la app con el color y la letra de su cadena: Cinépolis azul oscuro #003152 con C blanca, Cinemex rojo #E30613 con X blanca, Siglo XXI verde oscuro con XXI blanca. Se ven sin internet y al tocarlos abren el detalle del cine.
 
