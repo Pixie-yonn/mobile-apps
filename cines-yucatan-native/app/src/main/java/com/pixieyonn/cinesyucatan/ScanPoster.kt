@@ -361,20 +361,22 @@ fun ScanPosterScreen(
             fontSize = 13.sp, color = Color(0xFFC2A6B8)
         )
         Spacer(modifier = Modifier.height(10.dp))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(300.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .border(1.5.dp, PinkMauve, RoundedCornerShape(18.dp))
-        ) {
-            AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
+        if (results.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(240.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .border(1.5.dp, PinkMauve, RoundedCornerShape(18.dp))
+            ) {
+                AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
+            }
+            if (scanStatus.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(scanStatus, fontSize = 13.sp, color = Color(0xFFFFD54F), fontWeight = FontWeight.SemiBold)
+            }
+            Spacer(modifier = Modifier.height(10.dp))
         }
-        if (scanStatus.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(scanStatus, fontSize = 13.sp, color = Color(0xFFFFD54F), fontWeight = FontWeight.SemiBold)
-        }
-        Spacer(modifier = Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 value = query,
