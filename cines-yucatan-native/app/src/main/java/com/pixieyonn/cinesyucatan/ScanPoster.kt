@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Handler
 import android.os.Looper
+import android.util.Size
 import androidx.activity.ComponentActivity
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
@@ -194,6 +195,8 @@ fun ScanPosterScreen(
     var results by remember { mutableStateOf<List<TmdbMovie>>(emptyList()) }
     var lastRun by remember { mutableStateOf(0L) }
 
+    var scanStatus by remember { mutableStateOf("Preparando la cámara…") }
+
     val recognizer = remember { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
     val previewView = remember { PreviewView(context) }
 
@@ -265,6 +268,7 @@ fun ScanPosterScreen(
                         it.setSurfaceProvider(previewView.surfaceProvider)
                     }
                     val analysis = ImageAnalysis.Builder()
+                        .setTargetResolution(Size(1280, 720))
                         .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                         .build()
                     analysis.setAnalyzer(
@@ -290,7 +294,14 @@ fun ScanPosterScreen(
                                     val lines = visionText.textBlocks
                                         .flatMap { block -> block.lines }
                                         .map { it.text }
+                                    scanStatus = if (lines.isEmpty()) "No veo texto, acércate más al título…" else ""
                                     onLinesDetected(lines)
+                                }
+                                .addOnFailureListener { e ->
+                                    scanStatus = if ((e.message ?: "").contains("download", ignoreCase = true))
+                                        "Descargando el lector de texto, espera un momento…"
+                                    else
+                                        "No se pudo leer el texto, sigue apuntando al póster…"
                                 }
                                 .addOnCompleteListener { proxy.close() }
                         }
@@ -334,6 +345,10 @@ fun ScanPosterScreen(
                 .border(1.5.dp, PinkMauve, RoundedCornerShape(18.dp))
         ) {
             AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
+        }
+        if (scanStatus.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(scanStatus, fontSize = 13.sp, color = Color(0xFFFFD54F), fontWeight = FontWeight.SemiBold)
         }
         Spacer(modifier = Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
