@@ -56,6 +56,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import com.pixieyonn.cinesyucatan.data.CinesData
 import com.pixieyonn.cinesyucatan.data.Cinema
 import com.pixieyonn.cinesyucatan.ui.CinesTheme
@@ -165,10 +166,11 @@ fun CinesApp() {
 @Composable
 fun MapTab(onCinemaClick: (Cinema) -> Unit) {
     val context = LocalContext.current
+    // El mapa queda fijo arriba, fuera de cualquier scroll, para que osmdroid
+    // reciba todos los gestos (mover arriba/abajo, zoom). Solo la lista hace scroll.
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -198,12 +200,21 @@ fun MapTab(onCinemaClick: (Cinema) -> Unit) {
             }
         }
         Text("Cines en Mérida", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF5F5FF))
-        CinesData.CINEMAS.forEach { c ->
-            CinemaRow(c = c, onClick = { onCinemaClick(c) })
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            items(CinesData.CINEMAS) { c ->
+                CinemaRow(c = c, onClick = { onCinemaClick(c) })
+            }
+            item {
+                Button(onClick = { openUrl(context, "https://www.google.com/maps/search/?api=1&query=cines+Merida+Yucatan") }, modifier = Modifier.fillMaxWidth()) { Text("Ver todos en Google Maps") }
+            }
+            item { Spacer(modifier = Modifier.height(16.dp)) }
+            item {
+                Text("Mapa: OpenStreetMap (osmdroid). Mueve el mapa con el dedo y toca un pin para ver el cine. Para cómo llegar, usa Google Maps.", fontSize = 12.sp, color = Color(0xFFC2A6B8))
+            }
         }
-        Button(onClick = { openUrl(context, "https://www.google.com/maps/search/?api=1&query=cines+Merida+Yucatan") }, modifier = Modifier.fillMaxWidth()) { Text("Ver todos en Google Maps") }
-        Spacer(modifier = Modifier.height(16.dp))
-        Text("Mapa: OpenStreetMap (osmdroid). Mueve el mapa con el dedo y toca un pin para ver el cine. Para cómo llegar, usa Google Maps.", fontSize = 12.sp, color = Color(0xFFC2A6B8))
     }
 }
 
@@ -216,7 +227,7 @@ fun OsmdroidMap(onCinemaClick: (Cinema) -> Unit) {
             context,
             context.getSharedPreferences("osmdroid", Context.MODE_PRIVATE)
         )
-        Configuration.getInstance().userAgentValue = "CinesYucatan/1.6"
+        Configuration.getInstance().userAgentValue = "CinesYucatan/1.6.1"
         MapView(context).apply {
             setTileSource(TileSourceFactory.MAPNIK)
             setMultiTouchControls(true)
