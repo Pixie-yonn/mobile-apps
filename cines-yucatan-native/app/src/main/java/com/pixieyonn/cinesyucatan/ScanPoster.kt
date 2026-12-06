@@ -56,6 +56,7 @@ import androidx.core.content.ContextCompat
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import com.pixieyonn.cinesyucatan.data.MovieEntry
 import com.pixieyonn.cinesyucatan.data.postersDir
 import org.json.JSONObject
 import java.io.File
@@ -70,9 +71,22 @@ import java.util.UUID
 private const val TMDB_API_KEY = "e679d72949995523ed2ae61e3a4d5570"
 
 data class TmdbMovie(
+    val id: Int,
     val title: String,
     val year: String,
+    val overview: String,
+    val genreNames: List<String>,
+    val voteAverage: Double,
     val posterPath: String
+)
+
+// Nombres en español de los géneros de TMDB (lista oficial de /genre/movie/list)
+val TMDB_GENRES = mapOf(
+    28 to "Acción", 12 to "Aventura", 16 to "Animación", 35 to "Comedia",
+    80 to "Crimen", 99 to "Documental", 18 to "Drama", 10751 to "Familia",
+    14 to "Fantasía", 36 to "Historia", 27 to "Terror", 10402 to "Música",
+    9648 to "Misterio", 10749 to "Romance", 878 to "Ciencia ficción",
+    10770 to "Película de TV", 53 to "Suspense", 10752 to "Bélica", 37 to "Western"
 )
 
 fun searchTmdb(query: String, onResult: (List<TmdbMovie>) -> Unit) {
@@ -93,10 +107,19 @@ fun searchTmdb(query: String, onResult: (List<TmdbMovie>) -> Unit) {
                 val o = arr.getJSONObject(i)
                 val poster = o.optString("poster_path")
                 if (poster.isBlank()) continue
+                val genreIds = o.optJSONArray("genre_ids")
+                val genreNames = mutableListOf<String>()
+                for (j in 0 until (genreIds?.length() ?: 0)) {
+                    TMDB_GENRES[genreIds.getInt(j)]?.let { genreNames.add(it) }
+                }
                 list.add(
                     TmdbMovie(
+                        id = o.optInt("id"),
                         title = o.optString("title"),
                         year = o.optString("release_date").take(4),
+                        overview = o.optString("overview"),
+                        genreNames = genreNames,
+                        voteAverage = o.optDouble("vote_average"),
                         posterPath = poster
                     )
                 )
@@ -158,7 +181,7 @@ fun TmdbThumb(posterPath: String, modifier: Modifier) {
 
 @Composable
 fun ScanPosterScreen(
-    onPosterPicked: (String, File) -> Unit,
+    onMoviePicked: (MovieEntry) -> Unit,
     onCancel: () -> Unit
 ) {
     val context = LocalContext.current
@@ -193,10 +216,43 @@ fun ScanPosterScreen(
 
     fun pickResult(movie: TmdbMovie) {
         downloading = true
-        downloadTmdbPoster(context, movie.posterPath) { file ->
-            downloading = false
-            if (file != null) onPosterPicked(movie.title, file)
-        }
+        Thread {
+            // Dato interesante: la frase (tagline) oficial de la película.
+            // Si no tiene, se usa su calificación en TMDB.
+            var fact = ""
+            try {
+                val url = URL("https://api.themoviedb.org/3/movie/${movie.id}?api_key=$TMDB_API_KEY&language=es-MX")
+                val conn = url.openConnection() as HttpURLConnection
+                conn.connectTimeout = 15000
+                conn.readTimeout = 15000
+                fact = JSONObject(conn.inputStream.bufferedReader().readText()).optString("tagline").trim()
+            } catch (e: Exception) {
+            }
+            if (fact.isBlank() && movie.voteAverage > 0) {
+                fact = "Calificación en TMDB: ${"%.1f".format(movie.voteAverage)}/10"
+            }
+            downloadTmdbPoster(context, movie.posterPath) { file ->
+                downloading = false
+                if (file != null) {
+                    onMoviePicked(
+                        MovieEntry(
+                            id = UUID.randomUUID().toString(),
+                            title = movie.title,
+                            cinema = "",
+                            posterFile = file.name,
+                            watched = false,
+                            rating = 0,
+                            note = "",
+                            addedAt = System.currentTimeMillis(),
+                            overview = movie.overview,
+                            year = movie.year,
+                            genres = movie.genreNames,
+                            fact = fact
+                        )
+                    )
+                }
+            }
+        }.start()
     }
 
     LaunchedEffect(Unit) {

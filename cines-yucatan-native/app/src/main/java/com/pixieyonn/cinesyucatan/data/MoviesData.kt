@@ -15,7 +15,12 @@ data class MovieEntry(
     val watched: Boolean,
     val rating: Int,
     val note: String,
-    val addedAt: Long
+    val addedAt: Long,
+    // Datos que trae TMDB al agregar la película (solo se muestran en el detalle)
+    val overview: String = "",
+    val year: String = "",
+    val genres: List<String> = emptyList(),
+    val fact: String = ""
 )
 
 fun postersDir(context: Context): File {
@@ -33,6 +38,9 @@ fun loadMovies(context: Context): List<MovieEntry> {
         val arr = JSONArray(file.readText())
         List(arr.length()) { i ->
             val o = arr.getJSONObject(i)
+            val genreArr = o.optJSONArray("genres")
+            val genreList = mutableListOf<String>()
+            for (j in 0 until (genreArr?.length() ?: 0)) genreList.add(genreArr.getString(j))
             MovieEntry(
                 id = o.optString("id"),
                 title = o.optString("title"),
@@ -41,7 +49,11 @@ fun loadMovies(context: Context): List<MovieEntry> {
                 watched = o.optBoolean("watched"),
                 rating = o.optInt("rating"),
                 note = o.optString("note"),
-                addedAt = o.optLong("addedAt")
+                addedAt = o.optLong("addedAt"),
+                overview = o.optString("overview"),
+                year = o.optString("year"),
+                genres = genreList,
+                fact = o.optString("fact")
             )
         }.filter { it.id.isNotBlank() && it.title.isNotBlank() }
     } catch (e: Exception) {
@@ -63,6 +75,10 @@ fun saveMovies(context: Context, movies: List<MovieEntry>) {
                     put("rating", m.rating)
                     put("note", m.note)
                     put("addedAt", m.addedAt)
+                    put("overview", m.overview)
+                    put("year", m.year)
+                    put("genres", JSONArray(m.genres))
+                    put("fact", m.fact)
                 }
             )
         }
