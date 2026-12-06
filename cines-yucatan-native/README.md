@@ -5,6 +5,9 @@ Aplicación nativa Android en Kotlin con Jetpack Compose para encontrar cines en
 ## v1.6.1 (2026-12-05)
 - Corrección de la v1.6: faltaba el import de AndroidView (la compilación fallaba) y el mapa estaba dentro de un scroll vertical que le robaba el gesto de moverlo arriba/abajo. Ahora el mapa queda fijo arriba con todos sus gestos y solo la lista de cines hace scroll abajo.
 
+## v1.7 (2026-12-05)
+- Pines con logo: ya no son el pin verde de osmdroid. Cada pin se dibuja en la app con el color y la letra de su cadena: Cinépolis azul oscuro #003152 con C blanca, Cinemex rojo #E30613 con X blanca, Siglo XXI verde oscuro con XXI blanca. Se ven sin internet y al tocarlos abren el detalle del cine.
+
 ## v1.6 (2026-12-05)
 - Mapa con osmdroid 6.1.20 (gratis, sin llave ni pago): MapView nativo con mosaicos OpenStreetMap (MAPNIK), centro Mérida 20.97, -89.62 zoom 12, multitouch, 15 marcadores con título y tap que abre el detalle del cine. User-Agent propio CinesYucatan/1.6 para cumplir la política de mosaicos de OSM. Reemplaza el Canvas nativo de la v1.5.
 

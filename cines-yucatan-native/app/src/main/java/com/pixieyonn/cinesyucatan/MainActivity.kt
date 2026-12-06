@@ -8,6 +8,11 @@ import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.drawable.BitmapDrawable
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -218,6 +223,42 @@ fun MapTab(onCinemaClick: (Cinema) -> Unit) {
     }
 }
 
+fun logoPinDrawable(context: Context, chain: String): BitmapDrawable {
+    val fill = when (chain) {
+        "Cinépolis" -> android.graphics.Color.parseColor("#003152")
+        "Cinemex" -> android.graphics.Color.parseColor("#E30613")
+        else -> android.graphics.Color.parseColor("#0A7A3D")
+    }
+    val letter = when (chain) {
+        "Cinépolis" -> "C"
+        "Cinemex" -> "X"
+        else -> "XXI"
+    }
+    val size = 144
+    val bitmap = Bitmap.createBitmap(size, 192, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val paint = Paint().apply { isAntiAlias = true }
+    paint.color = fill
+    canvas.drawCircle(72f, 72f, 62f, paint)
+    val tail = Path().apply {
+        moveTo(38f, 118f)
+        lineTo(106f, 118f)
+        lineTo(72f, 188f)
+        close()
+    }
+    canvas.drawPath(tail, paint)
+    paint.color = android.graphics.Color.WHITE
+    paint.style = Paint.Style.STROKE
+    paint.strokeWidth = 6f
+    canvas.drawCircle(72f, 72f, 62f, paint)
+    paint.style = Paint.Style.FILL
+    paint.textSize = if (letter.length == 1) 64f else 44f
+    paint.isFakeBoldText = true
+    paint.textAlign = Paint.Align.CENTER
+    canvas.drawText(letter, 72f, 94f, paint)
+    return BitmapDrawable(context.resources, bitmap)
+}
+
 @Composable
 fun OsmdroidMap(onCinemaClick: (Cinema) -> Unit) {
     val context = LocalContext.current
@@ -227,7 +268,7 @@ fun OsmdroidMap(onCinemaClick: (Cinema) -> Unit) {
             context,
             context.getSharedPreferences("osmdroid", Context.MODE_PRIVATE)
         )
-        Configuration.getInstance().userAgentValue = "CinesYucatan/1.6.1"
+        Configuration.getInstance().userAgentValue = "CinesYucatan/1.7"
         MapView(context).apply {
             setTileSource(TileSourceFactory.MAPNIK)
             setMultiTouchControls(true)
@@ -238,6 +279,7 @@ fun OsmdroidMap(onCinemaClick: (Cinema) -> Unit) {
                 marker.position = GeoPoint(c.lat, c.lon)
                 marker.title = c.name
                 marker.subDescription = c.address
+                marker.icon = logoPinDrawable(context, c.chain)
                 marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
                 marker.setOnMarkerClickListener { _, _ ->
                     click(c)
