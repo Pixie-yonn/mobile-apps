@@ -82,7 +82,7 @@ fun decodeSampledBitmap(path: String, maxDim: Int): Bitmap? {
 }
 
 @Composable
-fun PosterImage(fileName: String?, modifier: Modifier) {
+fun PosterImage(fileName: String?, modifier: Modifier, contentScale: ContentScale = ContentScale.Crop) {
     val context = LocalContext.current
     val bitmap = remember(fileName) {
         if (fileName.isNullOrBlank()) null
@@ -96,7 +96,7 @@ fun PosterImage(fileName: String?, modifier: Modifier) {
             bitmap = bitmap.asImageBitmap(),
             contentDescription = "Póster de la película",
             modifier = modifier.clip(RoundedCornerShape(12.dp)),
-            contentScale = ContentScale.Crop
+            contentScale = contentScale
         )
     } else {
         Box(
@@ -242,8 +242,6 @@ fun AddMovieDialog(
 @Composable
 fun MovieDetailDialog(
     movie: MovieEntry,
-    onTakePhoto: () -> Unit,
-    onPickPhoto: () -> Unit,
     onUpdate: (MovieEntry) -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit
@@ -285,15 +283,7 @@ fun MovieDetailDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                PosterImage(fileName = movie.posterFile, modifier = Modifier.fillMaxWidth().height(220.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onTakePhoto, modifier = Modifier.weight(1f)) {
-                        Text("Tomar foto", maxLines = 1, fontSize = 13.sp)
-                    }
-                    OutlinedButton(onClick = onPickPhoto, modifier = Modifier.weight(1f)) {
-                        Text("De galería", maxLines = 1, fontSize = 13.sp)
-                    }
-                }
+                PosterImage(fileName = movie.posterFile, modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f), contentScale = ContentScale.Fit)
                 if (movie.cinema.isNotBlank()) {
                     Text(movie.cinema, fontSize = 14.sp, color = Color(0xFFC2A6B8))
                 }
@@ -546,8 +536,6 @@ fun PeliculasTab(movies: List<MovieEntry>, onMoviesChange: (List<MovieEntry>) ->
     if (currentDetail != null) {
         MovieDetailDialog(
             movie = currentDetail,
-            onTakePhoto = { requestPhoto(currentDetail.id) },
-            onPickPhoto = { pickPhoto(currentDetail.id) },
             onUpdate = { updated ->
                 onMoviesChange(movies.map { if (it.id == updated.id) updated else it })
                 detail = updated

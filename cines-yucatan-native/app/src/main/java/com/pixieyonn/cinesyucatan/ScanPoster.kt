@@ -69,7 +69,7 @@ import java.util.UUID
 // Llave gratuita de TMDB (v3 auth) para buscar pósters oficiales.
 // Es una llave gratis y revocable; va dentro de la app porque el APK
 // la necesita para llamar a TMDB directamente.
-private const val TMDB_API_KEY = "e679d72949995523ed2ae61e3a4d5570"
+const val TMDB_API_KEY = "e679d72949995523ed2ae61e3a4d5570"
 
 data class TmdbMovie(
     val id: Int,
