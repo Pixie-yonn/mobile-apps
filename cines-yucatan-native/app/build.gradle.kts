@@ -16,6 +16,21 @@ if (keystoreB64File.exists()) {
     decodedKeystoreFile.writeBytes(Base64.getMimeDecoder().decode(keystoreB64File.readText()))
 }
 
+// Icono de la app (Y + tira de película + pirámide): los PNG se guardan
+// como texto base64 en icon-assets/ porque la herramienta de subida no
+// acepta archivos binarios; se decodifican al compilar, igual que el keystore.
+val generatedIconResDir = file("${buildDir}/generated-icon-res")
+mapOf(
+    "mipmap-xxxhdpi/ic_launcher_foreground.png" to rootProject.file("icon-assets/ic_launcher_foreground.png.b64"),
+    "drawable-xxxhdpi/app_logo.png" to rootProject.file("icon-assets/app_logo.png.b64")
+).forEach { (relPath, b64File) ->
+    if (b64File.exists()) {
+        val outFile = file("${generatedIconResDir}/${relPath}")
+        outFile.parentFile.mkdirs()
+        outFile.writeBytes(Base64.getMimeDecoder().decode(b64File.readText()))
+    }
+}
+
 android {
     namespace = "com.pixieyonn.cinesyucatan"
     compileSdk = 34
@@ -24,8 +39,8 @@ android {
         applicationId = "com.pixieyonn.cinesyucatan"
         minSdk = 26
         targetSdk = 34
-        versionCode = 35
-        versionName = "3.0.1"
+        versionCode = 36
+        versionName = "3.1.0"
     }
 
     signingConfigs {
@@ -56,6 +71,11 @@ android {
     }
     buildFeatures {
         compose = true
+    }
+    sourceSets {
+        getByName("main") {
+            res.srcDirs("src/main/res", "${buildDir}/generated-icon-res")
+        }
     }
 }
 

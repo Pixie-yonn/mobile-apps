@@ -31,7 +31,11 @@ import android.provider.Settings
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -269,9 +273,17 @@ fun CinesApp() {
     val tabIcons = listOf(Icons.Filled.Place, Icons.Filled.Movie, Icons.Filled.LocalOffer, Icons.Filled.NewReleases, Icons.Filled.Collections)
 
     Column(modifier = Modifier.fillMaxSize().background(Color(0xFF0A050C))) {
-        Column(modifier = Modifier.padding(16.dp, 16.dp, 16.dp, 8.dp)) {
-            Text("Cines Yucatán", fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFFF5F5FF))
-            Text("Mérida · 15 cines", fontSize = 14.sp, color = Color(0xFFC2A6B8))
+        Row(modifier = Modifier.padding(16.dp, 16.dp, 16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Image(
+                painter = painterResource(id = R.drawable.app_logo),
+                contentDescription = "Logo de Cines Yucatán",
+                modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp))
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column {
+                Text("Cines Yucatán", fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFFF5F5FF))
+                Text("Mérida · 15 cines", fontSize = 14.sp, color = Color(0xFFC2A6B8))
+            }
         }
         HorizontalDivider(color = Color(0xFF2A1A24), thickness = 1.dp)
         // La pestaña ocupa solo el espacio que queda bajo el encabezado;
