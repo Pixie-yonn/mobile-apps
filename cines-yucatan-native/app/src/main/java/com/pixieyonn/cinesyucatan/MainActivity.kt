@@ -50,6 +50,19 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Collections
+import androidx.compose.material.icons.filled.LocalOffer
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.NewReleases
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -57,11 +70,14 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.ScrollableTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -250,27 +266,52 @@ fun CinesApp() {
         }
     }
     val tabs = listOf("Mapa", "Cines", "Ofertas", "Estrenos", "Mis películas")
+    val tabIcons = listOf(Icons.Filled.Place, Icons.Filled.Movie, Icons.Filled.LocalOffer, Icons.Filled.NewReleases, Icons.Filled.Collections)
 
     Column(modifier = Modifier.fillMaxSize().background(Color(0xFF0A050C))) {
         Column(modifier = Modifier.padding(16.dp, 16.dp, 16.dp, 8.dp)) {
-            Text("Cines Yucatán", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFFF5F5FF))
+            Text("Cines Yucatán", fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFFF5F5FF))
             Text("Mérida · 15 cines", fontSize = 14.sp, color = Color(0xFFC2A6B8))
         }
-        ScrollableTabRow(selectedTabIndex = tab, containerColor = Color(0xFF1C1218), contentColor = PinkMauve, edgePadding = 0.dp) {
-            tabs.forEachIndexed { i, title ->
-                Tab(selected = tab == i, onClick = { tab = i }, text = { Text(title, fontWeight = FontWeight.Bold, maxLines = 1) })
+        HorizontalDivider(color = Color(0xFF2A1A24), thickness = 1.dp)
+        // La pestaña ocupa solo el espacio que queda bajo el encabezado;
+        // sin este peso la lista crecía más que la pantalla y los últimos
+        // cines quedaban fuera de alcance del scroll.
+        AnimatedContent(
+            targetState = tab,
+            modifier = Modifier.weight(1f),
+            transitionSpec = {
+                val direction = if (targetState > initialState) 1 else -1
+                (fadeIn(animationSpec = tween(250)) + slideInHorizontally(animationSpec = tween(250)) { it / 4 * direction }) togetherWith
+                    (fadeOut(animationSpec = tween(250)) + slideOutHorizontally(animationSpec = tween(250)) { -it / 4 * direction })
+            },
+            label = "tabContent"
+        ) { currentTab ->
+            Box(modifier = Modifier.fillMaxSize()) {
+                when (currentTab) {
+                    0 -> MapTab(onCinemaClick = { selected = it }, userLocation = userLocation, onShowAll = { tab = 1 }, favorites = favorites, onToggleFavorite = { toggleFavorite(it) })
+                    1 -> CinesTab(onCinemaClick = { selected = it }, userLocation = userLocation, locationStatus = locationStatus, onRequestLocation = { requestLocation() }, onOpenSettings = { openAppSettings(context) }, favorites = favorites, onToggleFavorite = { toggleFavorite(it) })
+                    2 -> OfertasTab(chainFilter = offerChain, onChainChange = { offerChain = it })
+                    3 -> EstrenosTab()
+                    4 -> PeliculasTab(movies = movies, onMoviesChange = { updateMovies(it) })
+                }
             }
         }
-        // La pestaña ocupa solo el espacio que queda bajo el encabezado y las
-        // pestañas; sin este peso la lista crecía más que la pantalla y los
-        // últimos cines quedaban fuera de alcance del scroll.
-        Box(modifier = Modifier.weight(1f)) {
-            when (tab) {
-                0 -> MapTab(onCinemaClick = { selected = it }, userLocation = userLocation, onShowAll = { tab = 1 }, favorites = favorites, onToggleFavorite = { toggleFavorite(it) })
-                1 -> CinesTab(onCinemaClick = { selected = it }, userLocation = userLocation, locationStatus = locationStatus, onRequestLocation = { requestLocation() }, onOpenSettings = { openAppSettings(context) }, favorites = favorites, onToggleFavorite = { toggleFavorite(it) })
-                2 -> OfertasTab(chainFilter = offerChain, onChainChange = { offerChain = it })
-                3 -> EstrenosTab()
-                4 -> PeliculasTab(movies = movies, onMoviesChange = { updateMovies(it) })
+        NavigationBar(containerColor = Color(0xFF1C1218)) {
+            tabs.forEachIndexed { i, title ->
+                NavigationBarItem(
+                    selected = tab == i,
+                    onClick = { tab = i },
+                    icon = { Icon(tabIcons[i], contentDescription = title) },
+                    label = { Text(title, maxLines = 1) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = Color(0xFF0A050C),
+                        selectedTextColor = PinkMauve,
+                        unselectedIconColor = Color(0xFFC2A6B8),
+                        unselectedTextColor = Color(0xFFC2A6B8),
+                        indicatorColor = PinkMauve
+                    )
+                )
             }
         }
     }
