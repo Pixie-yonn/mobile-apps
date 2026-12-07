@@ -513,22 +513,22 @@ fun PeliculasTab(movies: List<MovieEntry>, onMoviesChange: (List<MovieEntry>) ->
                 if (isDuplicate(title)) {
                     duplicateTitle = title
                     showAdd = false
-                    return@onSave
+                } else {
+                    val entry = MovieEntry(
+                        id = UUID.randomUUID().toString(),
+                        title = title,
+                        cinema = cinema,
+                        posterFile = newPhoto?.name,
+                        watched = false,
+                        rating = 0,
+                        note = "",
+                        addedAt = System.currentTimeMillis(),
+                        shiny = (0..9).random() == 0
+                    )
+                    onMoviesChange(movies + entry)
+                    newPhoto = null
+                    showAdd = false
                 }
-                val entry = MovieEntry(
-                    id = UUID.randomUUID().toString(),
-                    title = title,
-                    cinema = cinema,
-                    posterFile = newPhoto?.name,
-                    watched = false,
-                    rating = 0,
-                    note = "",
-                    addedAt = System.currentTimeMillis(),
-                    shiny = (0..9).random() == 0
-                )
-                onMoviesChange(movies + entry)
-                newPhoto = null
-                showAdd = false
             }
         )
     }
