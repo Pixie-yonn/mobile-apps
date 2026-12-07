@@ -249,7 +249,7 @@ fun CinesApp() {
             )
         }
     }
-    val tabs = listOf("Mapa", "Cines", "Ofertas", "Mis películas")
+    val tabs = listOf("Mapa", "Cines", "Ofertas", "Estrenos", "Mis películas")
 
     Column(modifier = Modifier.fillMaxSize().background(Color(0xFF0A050C))) {
         Column(modifier = Modifier.padding(16.dp, 16.dp, 16.dp, 8.dp)) {
@@ -269,7 +269,8 @@ fun CinesApp() {
                 0 -> MapTab(onCinemaClick = { selected = it }, userLocation = userLocation, onShowAll = { tab = 1 }, favorites = favorites, onToggleFavorite = { toggleFavorite(it) })
                 1 -> CinesTab(onCinemaClick = { selected = it }, userLocation = userLocation, locationStatus = locationStatus, onRequestLocation = { requestLocation() }, onOpenSettings = { openAppSettings(context) }, favorites = favorites, onToggleFavorite = { toggleFavorite(it) })
                 2 -> OfertasTab(chainFilter = offerChain, onChainChange = { offerChain = it })
-                3 -> PeliculasTab(movies = movies, onMoviesChange = { updateMovies(it) })
+                3 -> EstrenosTab()
+                4 -> PeliculasTab(movies = movies, onMoviesChange = { updateMovies(it) })
             }
         }
     }

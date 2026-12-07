@@ -1,6 +1,8 @@
 package com.pixieyonn.cinesyucatan
 
 import android.Manifest
+import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -11,6 +13,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
@@ -36,6 +39,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -118,6 +122,36 @@ fun rarityColor(rarity: String): Color {
         "Épica" -> Color(0xFFBA68C8)
         "Rara" -> Color(0xFF4FC3F7)
         else -> Color(0xFF9E9E9E)
+    }
+}
+
+// Compartir una película por WhatsApp como texto, con el nombre de la app
+fun shareMovieWhatsApp(context: Context, movie: MovieEntry) {
+    val lines = mutableListOf<String>()
+    lines.add("🎬 ${movie.title}" + if (movie.year.isNotBlank()) " (${movie.year})" else "")
+    if (movie.genres.isNotEmpty()) lines.add(movie.genres.joinToString(" · "))
+    if (movie.rarity.isNotBlank()) {
+        lines.add("Rareza: ${movie.rarity}" + if (movie.shiny) " ✦ Brillante" else "")
+    }
+    if (movie.overview.isNotBlank()) lines.add("Sinopsis: ${movie.overview}")
+    lines.add("La coleccioné en Cines Yucatán")
+    val text = lines.joinToString("\n")
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, text)
+        setPackage("com.whatsapp")
+    }
+    try {
+        context.startActivity(intent)
+    } catch (e: Exception) {
+        val fallback = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        try {
+            context.startActivity(Intent.createChooser(fallback, "Compartir"))
+        } catch (e2: Exception) {
+        }
     }
 }
 
@@ -214,6 +248,7 @@ fun MovieDetailDialog(
     onDelete: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
     // Si la película no tiene sinopsis guardada (TMDB no tenía en español),
     // se busca sola al abrir la ficha y se guarda.
     var overviewLoading by remember(movie.id) { mutableStateOf(false) }
@@ -291,6 +326,12 @@ fun MovieDetailDialog(
                     Text("Dato curioso", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFFC2A6B8))
                     Text(movie.fact, fontSize = 14.sp, color = Color(0xFFE8E8FF))
                 }
+                OutlinedButton(
+                    onClick = { shareMovieWhatsApp(context, movie) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Compartir por WhatsApp", maxLines = 1, fontSize = 13.sp)
+                }
             }
         },
         confirmButton = {
@@ -313,6 +354,11 @@ fun PeliculasTab(movies: List<MovieEntry>, onMoviesChange: (List<MovieEntry>) ->
     var photoTarget by remember { mutableStateOf<String?>(null) }
     var pendingFile by remember { mutableStateOf<File?>(null) }
     var cameraHint by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    var genreFilter by remember { mutableStateOf("Todos") }
+    var duplicateTitle by remember { mutableStateOf<String?>(null) }
+
+    fun isDuplicate(title: String) = movies.any { it.title.equals(title.trim(), ignoreCase = true) }
 
     fun onPhotoReady(file: File) {
         val target = photoTarget ?: return
@@ -375,7 +421,11 @@ fun PeliculasTab(movies: List<MovieEntry>, onMoviesChange: (List<MovieEntry>) ->
     if (showScan) {
         ScanPosterScreen(
             onMoviePicked = { entry ->
-                onMoviesChange(movies + entry)
+                if (isDuplicate(entry.title)) {
+                    duplicateTitle = entry.title
+                } else {
+                    onMoviesChange(movies + entry)
+                }
                 showScan = false
             },
             onCancel = { showScan = false }
@@ -408,6 +458,20 @@ fun PeliculasTab(movies: List<MovieEntry>, onMoviesChange: (List<MovieEntry>) ->
             Text("Sin permiso de cámara. Puedes elegir la foto de la galería.", fontSize = 13.sp, color = Color(0xFFFFD54F))
         }
         Spacer(modifier = Modifier.height(10.dp))
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            placeholder = { Text("Buscar en mi colección…") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Todos").plus(movies.flatMap { it.genres }.distinct().sorted()).forEach { g ->
+                FilterChip(selected = genreFilter == g, onClick = { genreFilter = g }, label = { Text(g) })
+            }
+        }
+        Spacer(modifier = Modifier.height(10.dp))
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
             modifier = Modifier.weight(1f),
@@ -415,6 +479,10 @@ fun PeliculasTab(movies: List<MovieEntry>, onMoviesChange: (List<MovieEntry>) ->
             verticalArrangement = Arrangement.spacedBy(10.dp),
             contentPadding = PaddingValues(bottom = 16.dp)
         ) {
+            val filtered = movies.filter { m ->
+                (query.isBlank() || m.title.contains(query, ignoreCase = true)) &&
+                    (genreFilter == "Todos" || m.genres.contains(genreFilter))
+            }.sortedByDescending { it.addedAt }
             if (movies.isEmpty()) {
                 item(span = { GridItemSpan(2) }) {
                     Text(
@@ -422,11 +490,18 @@ fun PeliculasTab(movies: List<MovieEntry>, onMoviesChange: (List<MovieEntry>) ->
                         fontSize = 14.sp, color = Color(0xFFC2A6B8)
                     )
                 }
+            } else if (filtered.isEmpty()) {
+                item(span = { GridItemSpan(2) }) {
+                    Text(
+                        "No encontré películas con ese filtro.",
+                        fontSize = 14.sp, color = Color(0xFFC2A6B8)
+                    )
+                }
             } else {
                 item(span = { GridItemSpan(2) }) {
                     Text("Mi colección · ${movies.size}", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF5F5FF))
                 }
-                groupByGenre(movies.sortedByDescending { it.addedAt }).forEach { (genre, list) ->
+                groupByGenre(filtered).forEach { (genre, list) ->
                     item(span = { GridItemSpan(2) }) {
                         Text("$genre · ${list.size}", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = PinkMauve)
                     }
@@ -445,6 +520,11 @@ fun PeliculasTab(movies: List<MovieEntry>, onMoviesChange: (List<MovieEntry>) ->
             onPickPhoto = { pickPhoto("NEW") },
             onDismiss = { showAdd = false },
             onSave = { title, cinema ->
+                if (isDuplicate(title)) {
+                    duplicateTitle = title
+                    showAdd = false
+                    return@onSave
+                }
                 val entry = MovieEntry(
                     id = UUID.randomUUID().toString(),
                     title = title,
@@ -478,6 +558,17 @@ fun PeliculasTab(movies: List<MovieEntry>, onMoviesChange: (List<MovieEntry>) ->
                 detail = null
             },
             onDismiss = { detail = null }
+        )
+    }
+    val dup = duplicateTitle
+    if (dup != null) {
+        AlertDialog(
+            onDismissRequest = { duplicateTitle = null },
+            title = { Text("¡Ya la tienes!") },
+            text = { Text("$dup ya está en tu colección.", fontSize = 14.sp, color = Color(0xFFE8E8FF)) },
+            confirmButton = {
+                TextButton(onClick = { duplicateTitle = null }) { Text("Cerrar") }
+            }
         )
     }
 }
