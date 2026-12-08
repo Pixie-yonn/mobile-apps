@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 class MainActivity : ComponentActivity() {
@@ -75,9 +76,11 @@ fun AuraQuestGame() {
     val context = LocalContext.current
     val game = remember { GameState(context).also { it.load() } }
     val sprites = rememberSprites()
+    val background = rememberBackground(sprites)
     val textMeasurer = rememberTextMeasurer()
 
     var tick by remember { mutableStateOf(0L) }
+    var hudTick by remember { mutableStateOf(0L) }
     var showInventory by remember { mutableStateOf(false) }
     var showNpc by remember { mutableStateOf(false) }
     var viewportPx by remember { mutableStateOf(IntSize(1080, 1920)) }
@@ -87,7 +90,8 @@ fun AuraQuestGame() {
     val joyRadiusPx = with(density) { 62.dp.toPx() }
     val joyCenter = Offset(joyRadiusPx, joyRadiusPx)
 
-    // Bucle del juego a 60 fps
+    // Bucle del juego a 60 fps: tick solo se lee dentro del Canvas, así que
+    // redibuja el mundo sin recomponer toda la pantalla en cada frame.
     LaunchedEffect(Unit) {
         var last = 0L
         while (true) {
@@ -100,6 +104,14 @@ fun AuraQuestGame() {
             }
         }
     }
+    // HUD y botones se actualizan 8 veces por segundo, no 60: basta para
+    // barras, contadores y botones, y la pantalla deja de trabarse.
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(125)
+            hudTick++
+        }
+    }
     // Pausa mientras hay un diálogo abierto
     LaunchedEffect(showInventory, showNpc) {
         game.paused = showInventory || showNpc
@@ -109,11 +121,10 @@ fun AuraQuestGame() {
         onDispose { game.save() }
     }
 
-    // El frame se lee para que la pantalla se redibuje en cada frame.
+    // El HUD se lee para que se actualice 8 veces por segundo (hudTick).
     @Suppress("UNUSED_VARIABLE")
-    val frame = tick
+    val hud = hudTick
 
-    val camera = game.cameraOffset(viewportPx)
     val nearestRock = game.nearestRock()
     val nearestTree = game.nearestTree()
     val nearestSlime = game.nearestSlime()
@@ -141,7 +152,11 @@ fun AuraQuestGame() {
                     detectTapGestures { game.onTap(it, viewportPx) }
                 }
         ) {
-            game.draw(this, sprites, textMeasurer, camera, size)
+            // El tick solo se lee aquí: redibuja el Canvas sin recomponer el HUD.
+            @Suppress("UNUSED_VARIABLE")
+            val f = tick
+            val cam = game.cameraOffset(viewportPx)
+            game.draw(this, sprites, background, textMeasurer, cam, size)
         }
 
         // HUD superior: nivel, vida, XP y conteo rápido

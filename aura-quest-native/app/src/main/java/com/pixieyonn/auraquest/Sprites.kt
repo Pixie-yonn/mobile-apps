@@ -5,9 +5,15 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 
 // ---------------------------------------------------------------------------
 // Carga de sprites. Los PNG se generaron sobre fondo magenta #FF00FF porque
@@ -82,4 +88,39 @@ fun Sprites.iconFor(item: ItemType): ImageBitmap = when (item) {
     ItemType.WOOD -> wood
     ItemType.POTION -> potion
     ItemType.GEM -> gem
+}
+
+/**
+ * Fondo estático del mundo (pasto, camino, casa, forja, árboles) renderizado
+ * una sola vez. Antes se redibujaban ~600 tiles con escalado en cada frame,
+ * que es lo que trababa el juego. Las rocas no van aquí porque desaparecen
+ * al picarlas y reaparecen.
+ */
+@Composable
+fun rememberBackground(sprites: Sprites): ImageBitmap {
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+    return remember(sprites) {
+        val bmp = ImageBitmap(WORLD_W.toInt(), WORLD_H.toInt())
+        val canvas = Canvas(bmp)
+        CanvasDrawScope().draw(density, layoutDirection, canvas, Size(WORLD_W, WORLD_H)) {
+            for (ty in 0 until MAP_ROWS) {
+                for (tx in 0 until MAP_COLS) {
+                    val dst = Offset(tx * TILE, ty * TILE)
+                    drawTile(sprites.grass, dst)
+                    if (tx to ty in PATH_TILES) drawTile(sprites.path, dst)
+                }
+            }
+            drawSpriteCentered(sprites.house, HOUSE_CENTER, 220f)
+            drawSpriteCentered(sprites.forge, FORGE_CENTER, 120f)
+            for ((tx, ty) in TREE_TILES) {
+                drawSpriteCentered(
+                    sprites.tree,
+                    Offset(tx * TILE + TILE / 2f, ty * TILE + TILE / 2f),
+                    104f
+                )
+            }
+        }
+        bmp
+    }
 }

@@ -6,7 +6,9 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -93,6 +95,10 @@ class GameState(context: Context) {
 
     private val particles = mutableListOf<Particle>()
     private val floats = mutableListOf<FloatText>()
+
+    // Nombres medidos una sola vez ("Elorin", "Kikiki", "Slime"): medir texto
+    // en cada frame es caro y estos nunca cambian.
+    private val nameLayouts = mutableMapOf<String, TextLayoutResult>()
 
     private var attackCd: Float = 0f
     private var timeSinceDamage: Float = 99f
@@ -479,32 +485,29 @@ class GameState(context: Context) {
     fun draw(
         scope: DrawScope,
         sprites: Sprites,
+        background: ImageBitmap,
         measurer: TextMeasurer,
         camera: Offset,
         viewport: Size
     ) {
         with(scope) {
-            // Suelo: solo los tiles visibles
-            val x0 = max(0, (camera.x / TILE).toInt())
-            val x1 = min(MAP_COLS - 1, ((camera.x + viewport.width) / TILE).toInt() + 1)
-            val y0 = max(0, (camera.y / TILE).toInt())
-            val y1 = min(MAP_ROWS - 1, ((camera.y + viewport.height) / TILE).toInt() + 1)
-            for (ty in y0..y1) {
-                for (tx in x0..x1) {
-                    val dst = Offset(tx * TILE - camera.x, ty * TILE - camera.y)
-                    drawTile(sprites.grass, dst)
-                    if (tx to ty in PATH_TILES) {
-                        drawTile(sprites.path, dst)
-                    }
-                }
+            // Verde de pasto para cubrir fuera del mundo (pantallas más anchas que el mapa)
+            drawRect(Color(0xFF49A540), size = viewport)
+            // Fondo estático (pasto, camino, casa, forja, árboles): un solo dibujo recortado
+            val sx = camera.x.toInt().coerceIn(0, WORLD_W.toInt())
+            val sy = camera.y.toInt().coerceIn(0, WORLD_H.toInt())
+            val sw = min(viewport.width.toInt(), WORLD_W.toInt() - sx).coerceAtLeast(0)
+            val sh = min(viewport.height.toInt(), WORLD_H.toInt() - sy).coerceAtLeast(0)
+            if (sw > 0 && sh > 0) {
+                drawImage(
+                    image = background,
+                    srcOffset = IntOffset(sx, sy),
+                    srcSize = IntSize(sw, sh),
+                    dstOffset = IntOffset.Zero,
+                    dstSize = IntSize(sw, sh)
+                )
             }
-            // Casa y forja
-            drawSpriteCentered(sprites.house, HOUSE_CENTER - camera, 220f)
-            drawSpriteCentered(sprites.forge, FORGE_CENTER - camera, 120f)
-            // Árboles y rocas
-            for (tree in trees) {
-                drawSpriteCentered(sprites.tree, tree.center - camera, 104f)
-            }
+            // Rocas (dinámicas: desaparecen al picarlas)
             for (rock in rocks) {
                 if (rock.alive) drawSpriteCentered(sprites.rock, rock.center - camera, 88f)
             }
@@ -561,34 +564,6 @@ class GameState(context: Context) {
         }
     }
 
-    private fun DrawScope.drawTile(
-        image: androidx.compose.ui.graphics.ImageBitmap,
-        dst: Offset
-    ) {
-        drawImage(
-            image = image,
-            srcOffset = IntOffset.Zero,
-            srcSize = IntSize(image.width, image.height),
-            dstOffset = IntOffset(dst.x.toInt(), dst.y.toInt()),
-            dstSize = IntSize(TILE.toInt(), TILE.toInt())
-        )
-    }
-
-    private fun DrawScope.drawSpriteCentered(
-        image: androidx.compose.ui.graphics.ImageBitmap,
-        center: Offset,
-        size: Float
-    ) {
-        drawImage(
-            image,
-            dstOffset = IntOffset(
-                (center.x - size / 2f).toInt(),
-                (center.y - size / 2f).toInt()
-            ),
-            dstSize = IntSize(size.toInt(), size.toInt())
-        )
-    }
-
     private fun DrawScope.drawLabel(
         measurer: TextMeasurer,
         text: String,
@@ -625,7 +600,26 @@ class GameState(context: Context) {
         barColor: Color
     ) {
         val top = center.y - spriteSize / 2f
-        drawLabel(measurer, name, Offset(center.x, top - 22f), Color.White, 13.sp.value)
+        // Nombre medido una sola vez (siempre mismo estilo: blanco, 13sp, negrita)
+        val nameCenter = Offset(center.x, top - 22f)
+        val nameStyle = TextStyle(
+            color = Color.White,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            shadow = androidx.compose.ui.graphics.Shadow(
+                color = Color.Black,
+                offset = Offset(1f, 1f),
+                blurRadius = 2f
+            )
+        )
+        val layout = nameLayouts.getOrPut(name) { measurer.measure(name, nameStyle) }
+        drawText(
+            layout,
+            topLeft = Offset(
+                nameCenter.x - layout.size.width / 2f,
+                nameCenter.y - layout.size.height / 2f
+            )
+        )
         val barW = 56f
         val barTop = top - 14f
         drawRect(
@@ -639,4 +633,28 @@ class GameState(context: Context) {
             size = Size(barW * hpFrac.coerceIn(0f, 1f), 6f)
         )
     }
+}
+
+// ---------------------------------------------------------------------------
+// Dibujo de sprites (top-level para que el fondo estático los reutilice)
+// ---------------------------------------------------------------------------
+internal fun DrawScope.drawTile(image: ImageBitmap, dst: Offset) {
+    drawImage(
+        image = image,
+        srcOffset = IntOffset.Zero,
+        srcSize = IntSize(image.width, image.height),
+        dstOffset = IntOffset(dst.x.toInt(), dst.y.toInt()),
+        dstSize = IntSize(TILE.toInt(), TILE.toInt())
+    )
+}
+
+internal fun DrawScope.drawSpriteCentered(image: ImageBitmap, center: Offset, size: Float) {
+    drawImage(
+        image,
+        dstOffset = IntOffset(
+            (center.x - size / 2f).toInt(),
+            (center.y - size / 2f).toInt()
+        ),
+        dstSize = IntSize(size.toInt(), size.toInt())
+    )
 }
