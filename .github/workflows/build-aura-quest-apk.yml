@@ -1,0 +1,31 @@
+name: Build Aura Quest APK
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'aura-quest-native/**'
+      - '.github/workflows/build-aura-quest-apk.yml'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - name: Accept Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.9'
+      - name: Generate Gradle Wrapper
+        working-directory: aura-quest-native
+        run: gradle wrapper --gradle-version 8.9
+      - name: Build Debug APK
+        working-directory: aura-quest-native
+        run: ./gradlew assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aura-quest-native-debug-apk
+          path: aura-quest-native/app/build/outputs/apk/debug/app-debug.apk
