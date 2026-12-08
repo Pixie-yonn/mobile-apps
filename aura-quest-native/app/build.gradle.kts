@@ -33,6 +33,10 @@ mapOf(
     "drawable-xxxhdpi/player.png" to rootProject.file("assets-b64/player.png.b64"),
     "drawable-xxxhdpi/npc_kikiki.png" to rootProject.file("assets-b64/npc_kikiki.png.b64"),
     "drawable-xxxhdpi/slime.png" to rootProject.file("assets-b64/slime.png.b64"),
+    "drawable-xxxhdpi/bat.png" to rootProject.file("assets-b64/bat.png.b64"),
+    "drawable-xxxhdpi/skeleton.png" to rootProject.file("assets-b64/skeleton.png.b64"),
+    "drawable-xxxhdpi/boss_slime.png" to rootProject.file("assets-b64/boss_slime.png.b64"),
+    "drawable-xxxhdpi/tile_dark.png" to rootProject.file("assets-b64/tile_dark.png.b64"),
     "drawable-xxxhdpi/item_ore.png" to rootProject.file("assets-b64/item_ore.png.b64"),
     "drawable-xxxhdpi/item_wood.png" to rootProject.file("assets-b64/item_wood.png.b64"),
     "drawable-xxxhdpi/item_potion.png" to rootProject.file("assets-b64/item_potion.png.b64"),
@@ -53,8 +57,8 @@ android {
         applicationId = "com.pixieyonn.auraquest"
         minSdk = 26
         targetSdk = 34
-        versionCode = 4
-        versionName = "1.0.3"
+        versionCode = 5
+        versionName = "1.1.0"
     }
 
     signingConfigs {

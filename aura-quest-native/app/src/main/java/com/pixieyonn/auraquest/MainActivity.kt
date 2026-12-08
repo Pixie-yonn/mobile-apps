@@ -127,12 +127,17 @@ fun AuraQuestGame() {
 
     val nearestRock = game.nearestRock()
     val nearestTree = game.nearestTree()
-    val nearestSlime = game.nearestSlime()
+    val nearestEnemy = game.nearestEnemy()
     val nearNpc = game.nearNpc()
 
     val hint = when {
         nearNpc -> "¡Kikiki quiere hablar! Toca 💬"
-        nearestSlime != null -> "¡Un slime! Toca ⚔️ para atacar"
+        nearestEnemy != null -> when (nearestEnemy.type) {
+            EnemyType.SLIME -> "¡Un slime! Toca ⚔️ para atacar"
+            EnemyType.BAT -> "¡Un murciélago! Toca ⚔️ para atacar"
+            EnemyType.SKELETON -> "¡Un esqueleto! Toca ⚔️ para atacar"
+            EnemyType.BOSS -> "¡El Rey Slime! Toca ⚔️ para atacar"
+        }
         nearestRock != null -> "Roca cerca: toca ⛏️ o la roca para picar"
         nearestTree != null -> "Árbol cerca: toca ⛏️ o el árbol para madera"
         else -> null
@@ -284,7 +289,7 @@ fun AuraQuestGame() {
             }
             Button(
                 onClick = { game.tryAttack() },
-                enabled = nearestSlime != null,
+                enabled = nearestEnemy != null,
                 modifier = Modifier
                     .size(64.dp)
                     .padding(top = 8.dp),
@@ -368,7 +373,8 @@ fun NpcDialog(game: GameState, onClose: () -> Unit) {
     val ore = game.inv[ItemType.ORE] ?: 0
     val text = if (ore > 0) {
         "¡Wow! ¡Conseguiste mineral! ¡Ya llevas $ore! ¡Eres un gran minero! " +
-            "Si derrotas slimes también sueltan botín."
+            "Si derrotas enemigos también sueltan botín. Dicen que en el Bosque " +
+            "Oscuro, al este, vive el Rey Slime..."
     } else {
         "¡Hola, viajero! Las rocas de por aquí esconden mineral. " +
             "Acércate a una roca y toca el botón ⛏️ para picar. " +

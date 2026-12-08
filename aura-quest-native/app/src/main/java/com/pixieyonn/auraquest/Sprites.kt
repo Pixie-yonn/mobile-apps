@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 data class Sprites(
     val grass: ImageBitmap,
     val path: ImageBitmap,
+    val dark: ImageBitmap,
     val tree: ImageBitmap,
     val rock: ImageBitmap,
     val house: ImageBitmap,
@@ -31,6 +32,9 @@ data class Sprites(
     val player: ImageBitmap,
     val npc: ImageBitmap,
     val slime: ImageBitmap,
+    val bat: ImageBitmap,
+    val skeleton: ImageBitmap,
+    val bossSlime: ImageBitmap,
     val ore: ImageBitmap,
     val wood: ImageBitmap,
     val potion: ImageBitmap,
@@ -67,6 +71,7 @@ fun rememberSprites(): Sprites {
         Sprites(
             grass = loadSpriteBitmap(context, R.drawable.tile_grass, false).asImageBitmap(),
             path = loadSpriteBitmap(context, R.drawable.tile_path, false).asImageBitmap(),
+            dark = loadSpriteBitmap(context, R.drawable.tile_dark, false).asImageBitmap(),
             tree = loadSpriteBitmap(context, R.drawable.tree, true).asImageBitmap(),
             rock = loadSpriteBitmap(context, R.drawable.rock, true).asImageBitmap(),
             house = loadSpriteBitmap(context, R.drawable.house, true).asImageBitmap(),
@@ -74,6 +79,9 @@ fun rememberSprites(): Sprites {
             player = loadSpriteBitmap(context, R.drawable.player, true).asImageBitmap(),
             npc = loadSpriteBitmap(context, R.drawable.npc_kikiki, true).asImageBitmap(),
             slime = loadSpriteBitmap(context, R.drawable.slime, true).asImageBitmap(),
+            bat = loadSpriteBitmap(context, R.drawable.bat, true).asImageBitmap(),
+            skeleton = loadSpriteBitmap(context, R.drawable.skeleton, true).asImageBitmap(),
+            bossSlime = loadSpriteBitmap(context, R.drawable.boss_slime, true).asImageBitmap(),
             ore = loadSpriteBitmap(context, R.drawable.item_ore, true).asImageBitmap(),
             wood = loadSpriteBitmap(context, R.drawable.item_wood, true).asImageBitmap(),
             potion = loadSpriteBitmap(context, R.drawable.item_potion, true).asImageBitmap(),
@@ -107,7 +115,8 @@ fun rememberBackground(sprites: Sprites): ImageBitmap {
             for (ty in 0 until MAP_ROWS) {
                 for (tx in 0 until MAP_COLS) {
                     val dst = Offset(tx * TILE, ty * TILE)
-                    drawTile(sprites.grass, dst)
+                    if (tx >= DARK_FOREST_MIN_X) drawTile(sprites.dark, dst)
+                    else drawTile(sprites.grass, dst)
                     if (tx to ty in PATH_TILES) drawTile(sprites.path, dst)
                 }
             }

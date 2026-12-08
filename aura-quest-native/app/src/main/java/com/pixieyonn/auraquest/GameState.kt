@@ -38,9 +38,9 @@ class TreeState(val tileX: Int, val tileY: Int) {
         get() = Offset(tileX * TILE + TILE / 2f, tileY * TILE + TILE / 2f)
 }
 
-class SlimeState(val spawn: Offset) {
+class EnemyState(val type: EnemyType, val spawn: Offset) {
     var pos: Offset = spawn
-    var hp: Int = SLIME_MAX_HP
+    var hp: Int = type.maxHp
     var alive: Boolean = true
     var respawnIn: Float = 0f
     var wanderTarget: Offset = spawn
@@ -91,13 +91,13 @@ class GameState(context: Context) {
 
     val rocks: List<RockState> = ROCK_TILES.map { RockState(it.first, it.second) }
     val trees: List<TreeState> = TREE_TILES.map { TreeState(it.first, it.second) }
-    val slimes: List<SlimeState> = SLIME_SPAWNS.map { SlimeState(it) }
+    val enemies: List<EnemyState> = ENEMY_SPAWNS.map { EnemyState(it.first, it.second) }
 
     private val particles = mutableListOf<Particle>()
     private val floats = mutableListOf<FloatText>()
 
-    // Nombres medidos una sola vez ("Elorin", "Kikiki", "Slime"): medir texto
-    // en cada frame es caro y estos nunca cambian.
+    // Nombres medidos una sola vez ("Elorin", "Kikiki", "Slime", ...): medir
+    // texto en cada frame es caro y estos nunca cambian.
     private val nameLayouts = mutableMapOf<String, TextLayoutResult>()
 
     private var attackCd: Float = 0f
@@ -148,12 +148,14 @@ class GameState(context: Context) {
     // ------------------------------------------------------------------
     // Colisiones (AABB simple, el jugador es un círculo aproximado)
     // ------------------------------------------------------------------
-    private fun collides(pos: Offset, radius: Float): Boolean {
+    private fun collides(pos: Offset, radius: Float, flying: Boolean = false): Boolean {
         if (pos.x < radius || pos.x > WORLD_W - radius ||
             pos.y < radius || pos.y > WORLD_H - radius
         ) return true
         if (HOUSE_RECT.inflate(radius).contains(pos)) return true
         if (FORGE_RECT.inflate(radius).contains(pos)) return true
+        // Los que vuelan (murciélagos) pasan por encima de NPC, árboles y rocas.
+        if (flying) return false
         val npcRect = Rect(
             NPC_POS.x - 15f, NPC_POS.y - 15f,
             NPC_POS.x + 15f, NPC_POS.y + 15f
@@ -221,39 +223,39 @@ class GameState(context: Context) {
             if (tree.cooldown > 0f) tree.cooldown -= dt
         }
 
-        // Slimes
-        for (slime in slimes) {
-            if (!slime.alive) {
-                slime.respawnIn -= dt
-                if (slime.respawnIn <= 0f) {
-                    slime.alive = true
-                    slime.hp = SLIME_MAX_HP
-                    slime.pos = slime.spawn
+        // Enemigos
+        for (enemy in enemies) {
+            if (!enemy.alive) {
+                enemy.respawnIn -= dt
+                if (enemy.respawnIn <= 0f) {
+                    enemy.alive = true
+                    enemy.hp = enemy.type.maxHp
+                    enemy.pos = enemy.spawn
                 }
                 continue
             }
-            slime.attackCd = max(0f, slime.attackCd - dt)
-            val d = (playerPos - slime.pos).getDistance()
-            if (d < SLIME_AGGRO_RANGE) {
-                moveSlimeToward(slime, playerPos, SLIME_SPEED_CHASE, dt)
+            enemy.attackCd = max(0f, enemy.attackCd - dt)
+            val d = (playerPos - enemy.pos).getDistance()
+            if (d < enemy.type.aggroRange) {
+                moveEnemyToward(enemy, playerPos, enemy.type.chaseSpeed, dt)
             } else {
-                slime.wanderTimer -= dt
-                if (slime.wanderTimer <= 0f) {
-                    val tx = (slime.spawn.x + Random.nextFloat() * 260f - 130f)
+                enemy.wanderTimer -= dt
+                if (enemy.wanderTimer <= 0f) {
+                    val tx = (enemy.spawn.x + Random.nextFloat() * 260f - 130f)
                         .coerceIn(40f, WORLD_W - 40f)
-                    val ty = (slime.spawn.y + Random.nextFloat() * 260f - 130f)
+                    val ty = (enemy.spawn.y + Random.nextFloat() * 260f - 130f)
                         .coerceIn(40f, WORLD_H - 40f)
-                    slime.wanderTarget = Offset(tx, ty)
-                    slime.wanderTimer = 2f + Random.nextFloat() * 2f
+                    enemy.wanderTarget = Offset(tx, ty)
+                    enemy.wanderTimer = 2f + Random.nextFloat() * 2f
                 }
-                moveSlimeToward(slime, slime.wanderTarget, SLIME_SPEED_WANDER, dt)
+                moveEnemyToward(enemy, enemy.wanderTarget, enemy.type.wanderSpeed, dt)
             }
-            // Contacto: el slime muerde
-            if ((playerPos - slime.pos).getDistance() < 42f && slime.attackCd <= 0f) {
-                slime.attackCd = 1f
-                hp -= SLIME_TOUCH_DAMAGE
+            // Contacto: el enemigo muerde
+            if ((playerPos - enemy.pos).getDistance() < enemy.type.touchDist && enemy.attackCd <= 0f) {
+                enemy.attackCd = 1f
+                hp -= enemy.type.damage
                 timeSinceDamage = 0f
-                addFloat(playerPos + Offset(0f, -44f), "-${SLIME_TOUCH_DAMAGE}", Color(0xFFFF5252))
+                addFloat(playerPos + Offset(0f, -44f), "-${enemy.type.damage}", Color(0xFFFF5252))
                 burst(playerPos, Color(0xFFFF5252), 8)
                 dirty = true
                 if (hp <= 0) {
@@ -288,15 +290,15 @@ class GameState(context: Context) {
         }
     }
 
-    private fun moveSlimeToward(slime: SlimeState, target: Offset, speed: Float, dt: Float) {
-        val dir = target - slime.pos
+    private fun moveEnemyToward(enemy: EnemyState, target: Offset, speed: Float, dt: Float) {
+        val dir = target - enemy.pos
         val dist = dir.getDistance()
         if (dist < 4f) return
         val step = dir / dist * speed * dt
-        val nx = slime.pos + Offset(step.x, 0f)
-        if (!collides(nx, 14f)) slime.pos = nx
-        val ny = slime.pos + Offset(0f, step.y)
-        if (!collides(ny, 14f)) slime.pos = ny
+        val nx = enemy.pos + Offset(step.x, 0f)
+        if (!collides(nx, 14f, enemy.type.flies)) enemy.pos = nx
+        val ny = enemy.pos + Offset(0f, step.y)
+        if (!collides(ny, 14f, enemy.type.flies)) enemy.pos = ny
     }
 
     // ------------------------------------------------------------------
@@ -313,8 +315,8 @@ class GameState(context: Context) {
                 (it.center - playerPos).getDistance() < INTERACT_RANGE && it.cooldown <= 0f
             }
 
-    fun nearestSlime(): SlimeState? =
-        slimes.filter { it.alive }
+    fun nearestEnemy(): EnemyState? =
+        enemies.filter { it.alive }
             .minByOrNull { (it.pos - playerPos).getDistance() }
             ?.takeIf { (it.pos - playerPos).getDistance() < ATTACK_RANGE }
 
@@ -359,35 +361,43 @@ class GameState(context: Context) {
         return true
     }
 
-    /** Atacar al slime más cercano. Devuelve true si golpeó. */
+    /** Atacar al enemigo más cercano. Devuelve true si golpeó. */
     fun tryAttack(): Boolean {
-        val slime = nearestSlime() ?: return false
+        val enemy = nearestEnemy() ?: return false
         if (attackCd > 0f) return false
-        return attackSlime(slime)
+        return attackEnemy(enemy)
     }
 
-    private fun attackSlime(slime: SlimeState): Boolean {
+    private fun attackEnemy(enemy: EnemyState): Boolean {
         attackCd = ATTACK_COOLDOWN
-        slime.hp -= attack
-        val dir = (slime.pos - playerPos)
+        enemy.hp -= attack
+        val dir = (enemy.pos - playerPos)
         val dist = max(1f, dir.getDistance())
-        slime.pos += dir / dist * 16f
-        slime.pos = Offset(
-            slime.pos.x.coerceIn(20f, WORLD_W - 20f),
-            slime.pos.y.coerceIn(20f, WORLD_H - 20f)
+        enemy.pos += dir / dist * 16f
+        enemy.pos = Offset(
+            enemy.pos.x.coerceIn(20f, WORLD_W - 20f),
+            enemy.pos.y.coerceIn(20f, WORLD_H - 20f)
         )
-        addFloat(slime.pos + Offset(0f, -40f), "-$attack", Color(0xFFFFF176))
-        burst(slime.pos, Color(0xFFFFF176), 8)
-        if (slime.hp > 0) return true
-        // Slime derrotado: XP + botín
-        slime.alive = false
-        slime.respawnIn = SLIME_RESPAWN_S
-        xp += SLIME_XP
-        addFloat(slime.pos + Offset(0f, -58f), "+$SLIME_XP XP", Color(0xFFCE93D8))
-        if (Random.nextFloat() < 0.60f) inv[ItemType.ORE] = (inv[ItemType.ORE] ?: 0) + 1
-        if (Random.nextFloat() < 0.25f) inv[ItemType.POTION] = (inv[ItemType.POTION] ?: 0) + 1
-        if (Random.nextFloat() < 0.20f) inv[ItemType.GEM] = (inv[ItemType.GEM] ?: 0) + 1
-        burst(slime.pos, Color(0xFF81C784), 16)
+        addFloat(enemy.pos + Offset(0f, -40f), "-$attack", Color(0xFFFFF176))
+        burst(enemy.pos, Color(0xFFFFF176), 8)
+        if (enemy.hp > 0) return true
+        // Enemigo derrotado: XP + botín
+        enemy.alive = false
+        enemy.respawnIn = enemy.type.respawnS
+        xp += enemy.type.xp
+        addFloat(enemy.pos + Offset(0f, -58f), "+${enemy.type.xp} XP", Color(0xFFCE93D8))
+        if (enemy.type == EnemyType.BOSS) {
+            // El Rey Slime suelta 3 gemas + 2 pociones garantizado
+            inv[ItemType.GEM] = (inv[ItemType.GEM] ?: 0) + 3
+            inv[ItemType.POTION] = (inv[ItemType.POTION] ?: 0) + 2
+            addFloat(enemy.pos + Offset(0f, -76f), "¡Rey Slime derrotado! +3 gemas +2 pociones", Color(0xFFFFD54F))
+            burst(enemy.pos, Color(0xFFFFD54F), 40)
+        } else {
+            if (Random.nextFloat() < 0.60f) inv[ItemType.ORE] = (inv[ItemType.ORE] ?: 0) + 1
+            if (Random.nextFloat() < 0.25f) inv[ItemType.POTION] = (inv[ItemType.POTION] ?: 0) + 1
+            if (Random.nextFloat() < 0.20f) inv[ItemType.GEM] = (inv[ItemType.GEM] ?: 0) + 1
+        }
+        burst(enemy.pos, Color(0xFF81C784), 16)
         checkLevelUp()
         dirty = true
         return true
@@ -416,7 +426,7 @@ class GameState(context: Context) {
         return true
     }
 
-    /** Toque en el mapa: picar roca, talar árbol o atacar slime cercano. */
+    /** Toque en el mapa: picar roca, talar árbol o atacar enemigo cercano. */
     fun onTap(screen: Offset, viewport: IntSize) {
         val world = screen + cameraOffset(viewport)
         val rock = rocks.filter { it.alive }
@@ -444,13 +454,14 @@ class GameState(context: Context) {
             dirty = true
             return
         }
-        val slime = slimes.filter { it.alive }
+        val enemy = enemies.filter { it.alive }
             .minByOrNull { (it.pos - world).getDistance() }
             ?.takeIf {
-                (it.pos - world).getDistance() < 55f &&
+                val tapR = if (it.type == EnemyType.BOSS) 90f else 55f
+                (it.pos - world).getDistance() < tapR &&
                     (it.pos - playerPos).getDistance() < ATTACK_RANGE + 20f
             }
-        if (slime != null && attackCd <= 0f) attackSlime(slime)
+        if (enemy != null && attackCd <= 0f) attackEnemy(enemy)
     }
 
     // ------------------------------------------------------------------
@@ -517,13 +528,19 @@ class GameState(context: Context) {
                 measurer, NPC_NAME, NPC_POS - camera, 88f,
                 1f, Color(0xFF4CAF50)
             )
-            // Slimes con barra de vida
-            for (slime in slimes) {
-                if (!slime.alive) continue
-                drawSpriteCentered(sprites.slime, slime.pos - camera, 76f)
+            // Enemigos con nombre y barra de vida
+            for (enemy in enemies) {
+                if (!enemy.alive) continue
+                val sprite = when (enemy.type) {
+                    EnemyType.SLIME -> sprites.slime
+                    EnemyType.BAT -> sprites.bat
+                    EnemyType.SKELETON -> sprites.skeleton
+                    EnemyType.BOSS -> sprites.bossSlime
+                }
+                drawSpriteCentered(sprite, enemy.pos - camera, enemy.type.size)
                 drawNameAndBar(
-                    measurer, "Slime", slime.pos - camera, 76f,
-                    slime.hp.toFloat() / SLIME_MAX_HP, Color(0xFFE53935)
+                    measurer, enemy.type.nombre, enemy.pos - camera, enemy.type.size,
+                    enemy.hp.toFloat() / enemy.type.maxHp, Color(enemy.type.barColor)
                 )
             }
             // Jugador: aura dorada pulsante + sprite + nombre y vida
