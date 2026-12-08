@@ -11,6 +11,7 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.sp
 import kotlin.math.max
@@ -491,9 +492,9 @@ class GameState(context: Context) {
             for (ty in y0..y1) {
                 for (tx in x0..x1) {
                     val dst = Offset(tx * TILE - camera.x, ty * TILE - camera.y)
-                    drawImage(sprites.grass, dst, Size(TILE, TILE))
+                    drawTile(sprites.grass, dst)
                     if (tx to ty in PATH_TILES) {
-                        drawImage(sprites.path, dst, Size(TILE, TILE))
+                        drawTile(sprites.path, dst)
                     }
                 }
             }
@@ -560,6 +561,19 @@ class GameState(context: Context) {
         }
     }
 
+    private fun DrawScope.drawTile(
+        image: androidx.compose.ui.graphics.ImageBitmap,
+        dst: Offset
+    ) {
+        drawImage(
+            image = image,
+            srcOffset = IntOffset.Zero,
+            srcSize = IntSize(image.width, image.height),
+            dstOffset = IntOffset(dst.x.toInt(), dst.y.toInt()),
+            dstSize = IntSize(TILE.toInt(), TILE.toInt())
+        )
+    }
+
     private fun DrawScope.drawSpriteCentered(
         image: androidx.compose.ui.graphics.ImageBitmap,
         center: Offset,
@@ -567,8 +581,11 @@ class GameState(context: Context) {
     ) {
         drawImage(
             image,
-            dstOffset = Offset(center.x - size / 2f, center.y - size / 2f),
-            dstSize = Size(size, size)
+            dstOffset = IntOffset(
+                (center.x - size / 2f).toInt(),
+                (center.y - size / 2f).toInt()
+            ),
+            dstSize = IntSize(size.toInt(), size.toInt())
         )
     }
 
