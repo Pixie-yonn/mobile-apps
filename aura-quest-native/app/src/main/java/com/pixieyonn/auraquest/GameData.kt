@@ -111,6 +111,110 @@ enum class ItemType(val id: String, val nombre: String, val drawableRes: Int) {
     GEM("gem", "Gema", R.drawable.item_gem)
 }
 
+/** Texto "3 gemas", "1 poción", etc. para recompensas y costos. */
+fun itemCountText(item: ItemType, count: Int): String {
+    val name = when (item) {
+        ItemType.ORE -> "mineral"
+        ItemType.WOOD -> "madera"
+        ItemType.POTION -> if (count == 1) "poción" else "pociones"
+        ItemType.GEM -> if (count == 1) "gema" else "gemas"
+    }
+    return "$count $name"
+}
+
+// ---------------------------------------------------------------------------
+// Misiones de Kikiki (cadena en orden, una activa a la vez; la última es
+// repetible). Las de recolección cuentan el inventario actual y consumen
+// los ítems al entregar; las de caza cuentan muertes con la misión activa.
+// ---------------------------------------------------------------------------
+enum class MissionKind { COLLECT, HUNT }
+
+data class Mission(
+    val nombre: String,
+    val descripcion: String,
+    val kind: MissionKind,
+    val item: ItemType?,      // para COLLECT
+    val target: EnemyType?,   // para HUNT; null = cualquier enemigo
+    val goal: Int,
+    val xpReward: Int,
+    val itemReward: ItemType,
+    val itemRewardCount: Int,
+    val repeatable: Boolean = false
+)
+
+val MISSIONS: List<Mission> = listOf(
+    Mission(
+        "Mineral para la forja", "Entrégame 5 de mineral para calentar la forja.",
+        MissionKind.COLLECT, ItemType.ORE, null, 5, 30, ItemType.POTION, 1
+    ),
+    Mission(
+        "Madera para el pueblo", "Entrégame 8 de madera para reparar las casas.",
+        MissionKind.COLLECT, ItemType.WOOD, null, 8, 40, ItemType.POTION, 1
+    ),
+    Mission(
+        "Plaga de slimes", "Derrota 4 slimes que andan rondando por ahí.",
+        MissionKind.HUNT, null, EnemyType.SLIME, 4, 60, ItemType.GEM, 1
+    ),
+    Mission(
+        "Murciélagos molestos", "Derrota 3 murciélagos del Bosque Oscuro.",
+        MissionKind.HUNT, null, EnemyType.BAT, 3, 80, ItemType.POTION, 2
+    ),
+    Mission(
+        "Huesos en el bosque", "Derrota 3 esqueletos en el Bosque Oscuro.",
+        MissionKind.HUNT, null, EnemyType.SKELETON, 3, 100, ItemType.GEM, 1
+    ),
+    Mission(
+        "El Rey Slime", "Derrota al Rey Slime en su claro del Bosque Oscuro.",
+        MissionKind.HUNT, null, EnemyType.BOSS, 1, 200, ItemType.GEM, 3
+    ),
+    Mission(
+        "Cazador de monstruos", "Derrota 5 enemigos, los que sean. ¡Y vuelve por más!",
+        MissionKind.HUNT, null, null, 5, 50, ItemType.POTION, 1, repeatable = true
+    )
+)
+
+// ---------------------------------------------------------------------------
+// Mejoras de la forja (permanentes, con niveles y costos crecientes)
+// ---------------------------------------------------------------------------
+enum class UpgradeType(
+    val nombre: String,
+    val descripcion: String,
+    val costs: List<Map<ItemType, Int>>
+) {
+    SWORD(
+        "Espada", "+4 de daño por nivel",
+        listOf(
+            mapOf(ItemType.ORE to 4, ItemType.WOOD to 2),
+            mapOf(ItemType.ORE to 8, ItemType.WOOD to 4),
+            mapOf(ItemType.ORE to 14, ItemType.WOOD to 6, ItemType.GEM to 1)
+        )
+    ),
+    ARMOR(
+        "Armadura", "+25 HP máximo por nivel",
+        listOf(
+            mapOf(ItemType.ORE to 5, ItemType.WOOD to 4),
+            mapOf(ItemType.ORE to 10, ItemType.WOOD to 8),
+            mapOf(ItemType.ORE to 16, ItemType.WOOD to 10, ItemType.GEM to 1)
+        )
+    ),
+    PICKAXE(
+        "Pico", "Nv1: rocas en 2 golpes · Nv2: en 1 golpe",
+        listOf(
+            mapOf(ItemType.ORE to 6, ItemType.GEM to 1),
+            mapOf(ItemType.ORE to 12, ItemType.GEM to 2)
+        )
+    ),
+    BOOTS(
+        "Botas", "+15% velocidad por nivel",
+        listOf(
+            mapOf(ItemType.WOOD to 6, ItemType.GEM to 1),
+            mapOf(ItemType.WOOD to 10, ItemType.GEM to 2)
+        )
+    );
+
+    val maxLevel: Int get() = costs.size
+}
+
 // ---------------------------------------------------------------------------
 // Reglas del juego
 // ---------------------------------------------------------------------------

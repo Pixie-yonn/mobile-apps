@@ -40,7 +40,10 @@ mapOf(
     "drawable-xxxhdpi/item_ore.png" to rootProject.file("assets-b64/item_ore.png.b64"),
     "drawable-xxxhdpi/item_wood.png" to rootProject.file("assets-b64/item_wood.png.b64"),
     "drawable-xxxhdpi/item_potion.png" to rootProject.file("assets-b64/item_potion.png.b64"),
-    "drawable-xxxhdpi/item_gem.png" to rootProject.file("assets-b64/item_gem.png.b64")
+    "drawable-xxxhdpi/item_gem.png" to rootProject.file("assets-b64/item_gem.png.b64"),
+    "drawable-xxxhdpi/item_sword.png" to rootProject.file("assets-b64/item_sword.png.b64"),
+    "drawable-xxxhdpi/item_armor.png" to rootProject.file("assets-b64/item_armor.png.b64"),
+    "drawable-xxxhdpi/item_boots.png" to rootProject.file("assets-b64/item_boots.png.b64")
 ).forEach { (relPath, b64File) ->
     if (b64File.exists()) {
         val outFile = file("${generatedSpritesResDir}/${relPath}")
@@ -57,8 +60,8 @@ android {
         applicationId = "com.pixieyonn.auraquest"
         minSdk = 26
         targetSdk = 34
-        versionCode = 5
-        versionName = "1.1.0"
+        versionCode = 6
+        versionName = "1.2.0"
     }
 
     signingConfigs {

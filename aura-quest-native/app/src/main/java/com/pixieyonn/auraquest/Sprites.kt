@@ -38,7 +38,10 @@ data class Sprites(
     val ore: ImageBitmap,
     val wood: ImageBitmap,
     val potion: ImageBitmap,
-    val gem: ImageBitmap
+    val gem: ImageBitmap,
+    val sword: ImageBitmap,
+    val armor: ImageBitmap,
+    val boots: ImageBitmap
 )
 
 private fun isMagenta(r: Int, g: Int, b: Int): Boolean = r > 200 && g < 90 && b > 200
@@ -85,7 +88,10 @@ fun rememberSprites(): Sprites {
             ore = loadSpriteBitmap(context, R.drawable.item_ore, true).asImageBitmap(),
             wood = loadSpriteBitmap(context, R.drawable.item_wood, true).asImageBitmap(),
             potion = loadSpriteBitmap(context, R.drawable.item_potion, true).asImageBitmap(),
-            gem = loadSpriteBitmap(context, R.drawable.item_gem, true).asImageBitmap()
+            gem = loadSpriteBitmap(context, R.drawable.item_gem, true).asImageBitmap(),
+            sword = loadSpriteBitmap(context, R.drawable.item_sword, true).asImageBitmap(),
+            armor = loadSpriteBitmap(context, R.drawable.item_armor, true).asImageBitmap(),
+            boots = loadSpriteBitmap(context, R.drawable.item_boots, true).asImageBitmap()
         )
     }
 }

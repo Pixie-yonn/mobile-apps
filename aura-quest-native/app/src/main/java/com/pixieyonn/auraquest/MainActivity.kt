@@ -11,6 +11,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -83,6 +84,7 @@ fun AuraQuestGame() {
     var hudTick by remember { mutableStateOf(0L) }
     var showInventory by remember { mutableStateOf(false) }
     var showNpc by remember { mutableStateOf(false) }
+    var showForge by remember { mutableStateOf(false) }
     var viewportPx by remember { mutableStateOf(IntSize(1080, 1920)) }
     var knob by remember { mutableStateOf(Offset.Zero) }
 
@@ -113,8 +115,8 @@ fun AuraQuestGame() {
         }
     }
     // Pausa mientras hay un diálogo abierto
-    LaunchedEffect(showInventory, showNpc) {
-        game.paused = showInventory || showNpc
+    LaunchedEffect(showInventory, showNpc, showForge) {
+        game.paused = showInventory || showNpc || showForge
     }
     // Guardar al salir
     DisposableEffect(Unit) {
@@ -129,9 +131,11 @@ fun AuraQuestGame() {
     val nearestTree = game.nearestTree()
     val nearestEnemy = game.nearestEnemy()
     val nearNpc = game.nearNpc()
+    val nearForge = game.nearForge()
 
     val hint = when {
         nearNpc -> "¡Kikiki quiere hablar! Toca 💬"
+        nearForge -> "La forja: toca 🔨 para mejorar tu equipo"
         nearestEnemy != null -> when (nearestEnemy.type) {
             EnemyType.SLIME -> "¡Un slime! Toca ⚔️ para atacar"
             EnemyType.BAT -> "¡Un murciélago! Toca ⚔️ para atacar"
@@ -211,6 +215,13 @@ fun AuraQuestGame() {
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold
             )
+            // Misión actual de Kikiki con su progreso
+            Text(
+                "📜 ${game.mission.nombre} (${game.missionProgress()}/${game.mission.goal})",
+                color = Color(0xFFFFD54F),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold
+            )
         }
 
         // Botón mochila
@@ -287,6 +298,18 @@ fun AuraQuestGame() {
                     Text("💬", fontSize = 26.sp)
                 }
             }
+            if (nearForge) {
+                Button(
+                    onClick = { showForge = true },
+                    modifier = Modifier
+                        .size(64.dp)
+                        .padding(top = 8.dp),
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF6C00))
+                ) {
+                    Text("🔨", fontSize = 26.sp)
+                }
+            }
             Button(
                 onClick = { game.tryAttack() },
                 enabled = nearestEnemy != null,
@@ -319,6 +342,9 @@ fun AuraQuestGame() {
     }
     if (showNpc) {
         NpcDialog(game = game, onClose = { showNpc = false })
+    }
+    if (showForge) {
+        ForgeDialog(game = game, sprites = sprites, onClose = { showForge = false })
     }
 }
 
@@ -370,22 +396,132 @@ fun InventoryDialog(game: GameState, sprites: Sprites, onClose: () -> Unit) {
 
 @Composable
 fun NpcDialog(game: GameState, onClose: () -> Unit) {
-    val ore = game.inv[ItemType.ORE] ?: 0
-    val text = if (ore > 0) {
-        "¡Wow! ¡Conseguiste mineral! ¡Ya llevas $ore! ¡Eres un gran minero! " +
-            "Si derrotas enemigos también sueltan botín. Dicen que en el Bosque " +
-            "Oscuro, al este, vive el Rey Slime..."
-    } else {
-        "¡Hola, viajero! Las rocas de por aquí esconden mineral. " +
-            "Acércate a una roca y toca el botón ⛏️ para picar. " +
-            "¡Tres golpes y es tuyo!"
-    }
+    val m = game.mission
+    val progress = game.missionProgress()
+    val complete = game.missionComplete()
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text(NPC_NAME) },
-        text = { Text(text) },
+        text = {
+            Column {
+                Text(
+                    "📜 Misión: ${m.nombre}",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp
+                )
+                Text(
+                    m.descripcion,
+                    fontSize = 13.sp,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+                Text(
+                    "Progreso: $progress/${m.goal}",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
+                Text(
+                    "Recompensa: +${m.xpReward} XP y " +
+                        "+${itemCountText(m.itemReward, m.itemRewardCount)}",
+                    fontSize = 13.sp,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+                if (complete) {
+                    Text(
+                        "¡Ya la tienes! Entrégamela cuando quieras.",
+                        fontSize = 13.sp,
+                        modifier = Modifier.padding(top = 6.dp)
+                    )
+                }
+            }
+        },
         confirmButton = {
-            TextButton(onClick = onClose) { Text("¡Gracias!") }
+            if (complete) {
+                TextButton(onClick = { game.deliverMission() }) { Text("Entregar") }
+            } else {
+                TextButton(onClick = onClose) { Text("¡Voy por ella!") }
+            }
+        },
+        dismissButton = if (complete) {
+            { TextButton(onClick = onClose) { Text("Luego") } }
+        } else {
+            null
+        }
+    )
+}
+
+@Composable
+fun ForgeDialog(game: GameState, sprites: Sprites, onClose: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("🔨 Forja") },
+        text = {
+            Column {
+                Text(
+                    "Mejora tu equipo gastando recursos.\n" +
+                        "Tienes: ⛏️ ${game.inv[ItemType.ORE]}   " +
+                        "🪵 ${game.inv[ItemType.WOOD]}   💎 ${game.inv[ItemType.GEM]}",
+                    fontSize = 13.sp
+                )
+                for (type in UpgradeType.entries) {
+                    val lvl = game.upgradeLevel(type)
+                    val maxed = lvl >= type.maxLevel
+                    Row(
+                        modifier = Modifier.padding(top = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val icon = when (type) {
+                            UpgradeType.SWORD -> sprites.sword
+                            UpgradeType.ARMOR -> sprites.armor
+                            UpgradeType.BOOTS -> sprites.boots
+                            UpgradeType.PICKAXE -> null
+                        }
+                        if (icon != null) {
+                            Image(
+                                bitmap = icon,
+                                contentDescription = type.nombre,
+                                modifier = Modifier.size(44.dp)
+                            )
+                        } else {
+                            Text(
+                                "⛏️",
+                                fontSize = 30.sp,
+                                modifier = Modifier.size(44.dp)
+                            )
+                        }
+                        Column(Modifier.weight(1f).padding(start = 8.dp)) {
+                            Text(
+                                "${type.nombre}  Nv $lvl/${type.maxLevel}",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp
+                            )
+                            Text(type.descripcion, fontSize = 12.sp)
+                            if (!maxed) {
+                                val costText = type.costs[lvl].entries
+                                    .joinToString(" + ") { (item, n) ->
+                                        itemCountText(item, n)
+                                    }
+                                Text("Costo: $costText", fontSize = 12.sp)
+                            } else {
+                                Text(
+                                    "¡Al máximo!",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                        Button(
+                            onClick = { game.buyUpgrade(type) },
+                            enabled = !maxed && game.canAfford(type.costs[lvl])
+                        ) {
+                            Text("Mejorar")
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onClose) { Text("Cerrar") }
         }
     )
 }

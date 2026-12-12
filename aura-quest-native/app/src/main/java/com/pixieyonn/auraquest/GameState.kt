@@ -76,10 +76,36 @@ class GameState(context: Context) {
     var playerPos: Offset = PLAYER_START
     var moveVec: Offset = Offset.Zero
     var hp: Int = 100
-    var maxHp: Int = 100
+    // HP máximo base (sube con el nivel). La armadura de la forja suma
+    // encima; se guarda solo la base para no duplicar al cargar.
+    var baseMaxHp: Int = 100
+    val maxHp: Int get() = baseMaxHp + upgradeLevel(UpgradeType.ARMOR) * 25
     var level: Int = 1
     var xp: Int = 0
-    val attack: Int get() = 8 + level * 2
+    val attack: Int get() = 8 + level * 2 + upgradeLevel(UpgradeType.SWORD) * 4
+    val playerSpeed: Float
+        get() = PLAYER_SPEED * (1f + 0.15f * upgradeLevel(UpgradeType.BOOTS))
+    val rockHits: Int
+        get() = when (upgradeLevel(UpgradeType.PICKAXE)) {
+            0 -> ROCK_HITS
+            1 -> 2
+            else -> 1
+        }
+
+    // Misión activa de Kikiki (índice en MISSIONS + contador de caza)
+    var missionIndex: Int = 0
+    var missionKills: Int = 0
+    val mission: Mission get() = MISSIONS[missionIndex.coerceIn(0, MISSIONS.lastIndex)]
+
+    // Mejoras permanentes de la forja
+    val upgrades: MutableMap<UpgradeType, Int> = mutableMapOf(
+        UpgradeType.SWORD to 0,
+        UpgradeType.ARMOR to 0,
+        UpgradeType.PICKAXE to 0,
+        UpgradeType.BOOTS to 0
+    )
+
+    fun upgradeLevel(type: UpgradeType): Int = upgrades[type] ?: 0
 
     // Mochila
     val inv: MutableMap<ItemType, Int> = mutableMapOf(
@@ -118,7 +144,14 @@ class GameState(context: Context) {
             .putInt("level", level)
             .putInt("xp", xp)
             .putInt("hp", hp)
-            .putInt("maxHp", maxHp)
+            // Solo la base: el bono de armadura se calcula desde su nivel.
+            .putInt("maxHp", baseMaxHp)
+            .putInt("missionIndex", missionIndex)
+            .putInt("missionKills", missionKills)
+            .putInt("upSword", upgradeLevel(UpgradeType.SWORD))
+            .putInt("upArmor", upgradeLevel(UpgradeType.ARMOR))
+            .putInt("upPickaxe", upgradeLevel(UpgradeType.PICKAXE))
+            .putInt("upBoots", upgradeLevel(UpgradeType.BOOTS))
             .apply()
         dirty = false
     }
@@ -130,8 +163,23 @@ class GameState(context: Context) {
         inv[ItemType.GEM] = prefs.getInt("gem", 0)
         level = prefs.getInt("level", 1).coerceAtLeast(1)
         xp = prefs.getInt("xp", 0)
-        maxHp = prefs.getInt("maxHp", 100).coerceAtLeast(100)
+        // Partidas de v1.1.0: "maxHp" ya era la base (no existía la armadura).
+        baseMaxHp = prefs.getInt("maxHp", 100).coerceAtLeast(100)
+        // Claves nuevas de v1.2.0 con defaults seguros (misión 0, mejoras en 0).
+        missionIndex = prefs.getInt("missionIndex", 0).coerceIn(0, MISSIONS.lastIndex)
+        missionKills = prefs.getInt("missionKills", 0).coerceAtLeast(0)
+        upgrades[UpgradeType.SWORD] =
+            prefs.getInt("upSword", 0).coerceIn(0, UpgradeType.SWORD.maxLevel)
+        upgrades[UpgradeType.ARMOR] =
+            prefs.getInt("upArmor", 0).coerceIn(0, UpgradeType.ARMOR.maxLevel)
+        upgrades[UpgradeType.PICKAXE] =
+            prefs.getInt("upPickaxe", 0).coerceIn(0, UpgradeType.PICKAXE.maxLevel)
+        upgrades[UpgradeType.BOOTS] =
+            prefs.getInt("upBoots", 0).coerceIn(0, UpgradeType.BOOTS.maxLevel)
+        // hp al final: maxHp ya incluye el bono de armadura cargado.
         hp = prefs.getInt("hp", maxHp).coerceIn(1, maxHp)
+        // Las rocas parten con los golpes que marca el pico guardado.
+        for (rock in rocks) rock.hitsLeft = rockHits
     }
 
     // ------------------------------------------------------------------
@@ -191,7 +239,7 @@ class GameState(context: Context) {
         // Movimiento del jugador (con dead zone del joystick)
         val mv = if (moveVec.getDistance() < 0.15f) Offset.Zero else moveVec
         if (mv != Offset.Zero) {
-            val step = mv * PLAYER_SPEED * dt
+            val step = mv * playerSpeed * dt
             val nx = playerPos + Offset(step.x, 0f)
             if (!collides(nx, PLAYER_RADIUS)) playerPos = nx
             val ny = playerPos + Offset(0f, step.y)
@@ -208,13 +256,13 @@ class GameState(context: Context) {
             }
         }
 
-        // Rocas: reaparición
+        // Rocas: reaparición (golpes según el nivel del pico)
         for (rock in rocks) {
             if (!rock.alive) {
                 rock.respawnIn -= dt
                 if (rock.respawnIn <= 0f) {
                     rock.alive = true
-                    rock.hitsLeft = ROCK_HITS
+                    rock.hitsLeft = rockHits
                 }
             }
         }
@@ -322,6 +370,78 @@ class GameState(context: Context) {
 
     fun nearNpc(): Boolean = (NPC_POS - playerPos).getDistance() < 90f
 
+    fun nearForge(): Boolean = (FORGE_CENTER - playerPos).getDistance() < 110f
+
+    // ------------------------------------------------------------------
+    // Misiones de Kikiki
+    // ------------------------------------------------------------------
+    /** Progreso actual de la misión activa (inventario o muertes). */
+    fun missionProgress(): Int {
+        val m = mission
+        return when (m.kind) {
+            MissionKind.COLLECT -> {
+                val item = m.item ?: return 0
+                min(inv[item] ?: 0, m.goal)
+            }
+            MissionKind.HUNT -> min(missionKills, m.goal)
+        }
+    }
+
+    fun missionComplete(): Boolean = missionProgress() >= mission.goal
+
+    /** Entregar la misión a Kikiki: consume ítems, da recompensa y activa la siguiente. */
+    fun deliverMission(): Boolean {
+        if (!missionComplete()) return false
+        val m = mission
+        val item = m.item
+        if (m.kind == MissionKind.COLLECT && item != null) {
+            inv[item] = (inv[item] ?: 0) - m.goal
+        }
+        xp += m.xpReward
+        inv[m.itemReward] = (inv[m.itemReward] ?: 0) + m.itemRewardCount
+        addFloat(
+            NPC_POS + Offset(0f, -70f),
+            "¡Misión completada! +${m.xpReward} XP",
+            Color(0xFFFFD54F)
+        )
+        burst(NPC_POS, Color(0xFFFFD54F), 30)
+        if (!m.repeatable && missionIndex < MISSIONS.lastIndex) missionIndex++
+        missionKills = 0
+        checkLevelUp()
+        dirty = true
+        return true
+    }
+
+    // ------------------------------------------------------------------
+    // Forja (mejoras permanentes)
+    // ------------------------------------------------------------------
+    fun canAfford(cost: Map<ItemType, Int>): Boolean =
+        cost.all { (item, n) -> (inv[item] ?: 0) >= n }
+
+    /** Mejorar el equipo en la forja. Devuelve true si se mejoró. */
+    fun buyUpgrade(type: UpgradeType): Boolean {
+        val lvl = upgradeLevel(type)
+        if (lvl >= type.maxLevel) return false
+        val cost = type.costs[lvl]
+        if (!canAfford(cost)) return false
+        for ((item, n) in cost) inv[item] = (inv[item] ?: 0) - n
+        upgrades[type] = lvl + 1
+        // La armadura cura los 25 HP que acaba de sumar.
+        if (type == UpgradeType.ARMOR) hp = min(maxHp, hp + 25)
+        // El pico nuevo aplica también a las rocas ya en pie.
+        if (type == UpgradeType.PICKAXE) {
+            for (rock in rocks) if (rock.alive) rock.hitsLeft = min(rock.hitsLeft, rockHits)
+        }
+        addFloat(
+            FORGE_CENTER + Offset(0f, -70f),
+            "¡${type.nombre} nivel ${lvl + 1}!",
+            Color(0xFFFFD54F)
+        )
+        burst(FORGE_CENTER, Color(0xFFFF9800), 30)
+        dirty = true
+        return true
+    }
+
     /** Picar la roca más cercana. Devuelve true si picó algo. */
     fun tryMine(): Boolean {
         val rock = nearestRock() ?: return false
@@ -384,6 +504,11 @@ class GameState(context: Context) {
         // Enemigo derrotado: XP + botín
         enemy.alive = false
         enemy.respawnIn = enemy.type.respawnS
+        // Contar para la misión de caza activa (si es de este tipo o de cualquiera)
+        val m = mission
+        if (m.kind == MissionKind.HUNT && (m.target == null || m.target == enemy.type)) {
+            missionKills++
+        }
         xp += enemy.type.xp
         addFloat(enemy.pos + Offset(0f, -58f), "+${enemy.type.xp} XP", Color(0xFFCE93D8))
         if (enemy.type == EnemyType.BOSS) {
@@ -407,7 +532,7 @@ class GameState(context: Context) {
         while (xp >= xpNeeded(level)) {
             xp -= xpNeeded(level)
             level++
-            maxHp += 20
+            baseMaxHp += 20
             hp = maxHp
             addFloat(playerPos + Offset(0f, -56f), "¡Subiste al nivel $level!", Color(0xFFFFD54F))
             burst(playerPos, Color(0xFFFFD54F), 40)
