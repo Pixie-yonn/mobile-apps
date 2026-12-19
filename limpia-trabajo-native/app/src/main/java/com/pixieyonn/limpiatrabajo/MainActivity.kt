@@ -426,7 +426,7 @@ fun LimpiaTrabajoApp() {
                     val uris = results.filter { it.selected }.map { it.image.uri }
                     if (uris.isEmpty()) return@Button
                     pendingTrash = uris
-                    val pendingIntent = MediaStore.createTrashRequest(context.contentResolver, uris)
+                    val pendingIntent = MediaStore.createTrashRequest(context.contentResolver, uris, true)
                     trashLauncher.launch(
                         IntentSenderRequest.Builder(pendingIntent.intentSender).build()
                     )
